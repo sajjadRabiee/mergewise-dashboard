@@ -11,8 +11,10 @@ export function useQueueActions() {
     void qc.invalidateQueries({ queryKey: keys.reviews });
   };
   return {
+    /** Always sends the scope explicitly: "changes" for Review changes, "full" for Review now / Full review. */
     reviewNow: useMutation({
-      mutationFn: (ref: string) => call(api.POST("/change-requests/{ref}/review-now", { params: { path: { ref } } })),
+      mutationFn: ({ ref, scope }: { ref: string; scope: "changes" | "full" }) =>
+        call(api.POST("/change-requests/{ref}/review-now", { params: { path: { ref } }, body: { scope } })),
       onSuccess: refresh,
     }),
     retry: useMutation({

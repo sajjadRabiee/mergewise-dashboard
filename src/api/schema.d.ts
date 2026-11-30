@@ -168,7 +168,13 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Review this change request (and its set) at the next tick, skipping the settle window. */
+        /**
+         * Review this change request (and its set) at the next tick, skipping the settle window.
+         * @description `scope: changes` reviews only what changed since the last review (the diff from `last_reviewed_head` to the
+         *     head is the focus; earlier threads are context and are not repeated). `scope: full` reviews the whole change.
+         *     Without a body the scope is `changes` when the change request was reviewed before, else `full`.
+         *     409 with code `nothing-new` when the scope is `changes` and nothing changed since the last review.
+         */
         post: operations["reviewNow"];
         delete?: never;
         options?: never;
@@ -546,6 +552,10 @@ export interface components {
             draft: boolean;
             /** @description Short head SHA. */
             head: string;
+            /** @description Short SHA of the head mergewise last reviewed; null when never reviewed (a go-live baseline is not a review). */
+            last_reviewed_head: string | null;
+            /** @description Reviewed before, and the head has moved since (new commits to review with scope `changes`). */
+            changed_since_review: boolean;
             status: components["schemas"]["ChangeRequestStatus"];
             /** @description A Review now request is standing. */
             requested: boolean;
@@ -557,6 +567,13 @@ export interface components {
             settle_s: number;
             /** @description Refs reviewed together with this one (a cross-repo set), including this one. */
             set_refs: string[];
+        };
+        ReviewNowRequest: {
+            /**
+             * @description `changes`: only what changed since the last review. `full`: the whole change request.
+             * @enum {string}
+             */
+            scope?: "changes" | "full";
         };
         /**
          * @description `undone`: the review was done and then undone; the notes it posted that nobody replied to were deleted,
@@ -918,6 +935,8 @@ export interface operations {
                      *           "web_url": "https://gitlab.example.com/acme/api/-/merge_requests/12",
                      *           "draft": false,
                      *           "head": "9f2c1ab0",
+                     *           "last_reviewed_head": "88aa0f31",
+                     *           "changed_since_review": true,
                      *           "status": "running",
                      *           "requested": false,
                      *           "head_seen_at": "2026-11-30T09:41:10Z",
@@ -939,6 +958,8 @@ export interface operations {
                      *           "web_url": "https://github.com/acme/cli/pull/7",
                      *           "draft": false,
                      *           "head": "41d07e9c",
+                     *           "last_reviewed_head": null,
+                     *           "changed_since_review": false,
                      *           "status": "settle",
                      *           "requested": false,
                      *           "head_seen_at": "2026-11-30T09:58:30Z",
@@ -1380,6 +1401,8 @@ export interface operations {
                      *         "web_url": "https://github.com/acme/cli/pull/7",
                      *         "draft": false,
                      *         "head": "41d07e9c",
+                     *         "last_reviewed_head": null,
+                     *         "changed_since_review": false,
                      *         "status": "settle",
                      *         "requested": false,
                      *         "head_seen_at": "2026-11-30T09:58:30Z",
@@ -1409,7 +1432,16 @@ export interface operations {
             };
             cookie?: never;
         };
-        requestBody?: never;
+        requestBody?: {
+            content: {
+                /**
+                 * @example {
+                 *       "scope": "changes"
+                 *     }
+                 */
+                "application/json": components["schemas"]["ReviewNowRequest"];
+            };
+        };
         responses: {
             /** @description Requested. */
             202: {
@@ -1420,7 +1452,24 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
+            /** @description Running already, nothing new since the last review, or refused by the retry rules. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "nothing-new",
+                     *         "message": "nothing changed since the last review at 88aa0f31"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
+            422: components["responses"]["Unprocessable"];
         };
     };
     approveChangeRequest: {

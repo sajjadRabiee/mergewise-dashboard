@@ -27,8 +27,10 @@ const RANK: Record<ChangeRequestStatus, number> = {
   unknown: 7,
 };
 
+/** "Review now" always asks for a full review; it reads "Full review" once the change request was reviewed. */
 export type QueueAction =
-  | { kind: "review-now"; disabled?: boolean }
+  | { kind: "review-now"; label: "Review now" | "Full review"; disabled?: boolean }
+  | { kind: "review-changes" }
   | { kind: "retry"; reviewId: number }
   | { kind: "open-review"; reviewId: number }
   | { kind: "none" };
@@ -43,10 +45,14 @@ export type QueueRow = {
   head: string;
   draft: boolean;
   badge: Badge;
+  /** New pushes since the last review (not shown while a review runs). */
+  newChanges: boolean;
   settle: { text: string; pct: number | null };
   set: "start" | "middle" | "end" | null;
   linkedTo: string[];
   action: QueueAction;
+  /** The full review, offered in a secondary menu when the primary action is Review changes. */
+  more: { kind: "review-full"; label: "Review now" | "Full review" } | null;
 };
 
 const has = (r: ReviewRow, ref: string) => r.members.some((m) => m.ref === ref);
@@ -72,11 +78,16 @@ function settleOf(cr: ChangeRequestRow, now: Date, nextTick: string | null, fail
     case "baseline":
       return { text: "Not reviewed automatically", pct: null };
     case "reviewed":
-      return { text: "Reviewed at this head", pct: null };
+      return {
+        text: cr.changed_since_review && cr.last_reviewed_head ? `Last reviewed at ${cr.last_reviewed_head}` : "Reviewed at this head",
+        pct: null,
+      };
     default:
       return { text: "", pct: null };
   }
 }
+
+const fullLabel = (cr: ChangeRequestRow) => (cr.last_reviewed_head ? "Full review" : "Review now");
 
 function actionOf(cr: ChangeRequestRow, reviews: ReviewRow[], failedId: number | undefined): QueueAction {
   switch (cr.status) {
@@ -85,13 +96,13 @@ function actionOf(cr: ChangeRequestRow, reviews: ReviewRow[], failedId: number |
       return r ? { kind: "open-review", reviewId: r.id } : { kind: "none" };
     }
     case "failed":
-      return failedId !== undefined ? { kind: "retry", reviewId: failedId } : { kind: "review-now" };
+      return failedId !== undefined ? { kind: "retry", reviewId: failedId } : { kind: "review-now", label: fullLabel(cr) };
     case "requested":
-      return { kind: "review-now", disabled: true };
+      return { kind: "review-now", label: fullLabel(cr), disabled: true };
     case "unknown":
       return { kind: "none" };
     default:
-      return { kind: "review-now" };
+      return cr.changed_since_review ? { kind: "review-changes" } : { kind: "review-now", label: fullLabel(cr) };
   }
 }
 
@@ -125,6 +136,7 @@ export function queueRows(
       const failed = reviews
         .filter((r) => (r.status === "failed" || r.status === "stalled") && has(r, cr.ref))
         .sort((a, b) => b.id - a.id)[0];
+      const action = actionOf(cr, reviews, failed?.id);
       rows.push({
         ref: cr.ref,
         display: cr.display_ref,
@@ -139,7 +151,9 @@ export function queueRows(
         set: members.length < 2 ? null : i === 0 ? "start" : i === members.length - 1 ? "end" : "middle",
         // Later rows of a set name the rows above them; the bar marks the set as a whole.
         linkedTo: members.slice(0, i).map((m) => m.display_ref),
-        action: actionOf(cr, reviews, failed?.id),
+        action,
+        newChanges: cr.changed_since_review && cr.status !== "running",
+        more: action.kind === "review-changes" ? { kind: "review-full", label: fullLabel(cr) } : null,
       });
     });
   }

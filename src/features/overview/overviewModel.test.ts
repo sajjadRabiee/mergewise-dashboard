@@ -96,7 +96,13 @@ describe("rail", () => {
 test("todayCounts", () => {
   const s = fixtures.state;
   s.service.today = { reviewed: 11, comments: 24, failed: 1 };
-  expect(todayCounts(s)).toEqual({ queue: 2, reviewed: 11, comments: 24, failed: 1 });
+  expect(todayCounts(s)).toEqual({ queue: 2, queueLabel: "in the queue", reviewed: 11, comments: 24, failed: 1 });
+});
+
+test("the queue count mentions new changes", () => {
+  const s = fixtures.state;
+  s.queue[1] = { ...s.queue[1]!, status: "reviewed", last_reviewed_head: "11aa22bb", changed_since_review: true };
+  expect(todayCounts(s).queueLabel).toBe("in the queue, 1 with new changes");
 });
 
 test("latestReviews", () => {

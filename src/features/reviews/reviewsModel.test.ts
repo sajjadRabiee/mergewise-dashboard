@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { detailModel, listItem, nextBefore, undoErrorText, undoResultText } from "./reviewsModel";
+import { detailModel, latestReviewIds, listItem, nextBefore, undoErrorText, undoResultText } from "./reviewsModel";
 import { ApiError } from "../../api/client";
 import { build, fixtures } from "../../test/fixtures";
 
@@ -103,6 +103,42 @@ describe("detailModel", () => {
     expect(detailModel(d, now, T).problem).toBeNull();
     expect(detailModel({ ...d, nothing_landed: true }, now, T).problem).toBe("Every post failed: nothing reached the host.");
     expect(detailModel({ ...d, status: "failed", error: "reviewer exited 1" }, now, T).problem).toBe("reviewer exited 1");
+  });
+});
+
+describe("review changes in the detail", () => {
+  const changedRow = () => ({
+    ...build.cr(),
+    ref: "gh-2:acme/cli:5",
+    status: "reviewed" as const,
+    last_reviewed_head: "c3a9f001",
+    changed_since_review: true,
+  });
+
+  test("the latest review of a changed change request offers Review changes", () => {
+    const d = detailModel(fixtures.reviewDetail, now, T, { queue: [changedRow()], latestIds: latestReviewIds(fixtures.reviews) });
+    expect(d.members[0]!.newChanges).toBe(true);
+  });
+
+  test("an older review does not", () => {
+    const newer = build.review({ id: 50, members: fixtures.reviewDetail.members });
+    const d = detailModel(fixtures.reviewDetail, now, T, {
+      queue: [changedRow()],
+      latestIds: latestReviewIds([newer, ...fixtures.reviews]),
+    });
+    expect(d.members[0]!.newChanges).toBe(false);
+  });
+
+  test("unchanged, or not in the queue, does not", () => {
+    const ids = latestReviewIds(fixtures.reviews);
+    expect(detailModel(fixtures.reviewDetail, now, T, { queue: [{ ...changedRow(), changed_since_review: false }], latestIds: ids }).members[0]!.newChanges).toBe(false);
+    expect(detailModel(fixtures.reviewDetail, now, T, { queue: [], latestIds: ids }).members[0]!.newChanges).toBe(false);
+    expect(detailModel(fixtures.reviewDetail, now, T).members[0]!.newChanges).toBe(false);
+  });
+
+  test("latestReviewIds keeps the newest review per ref", () => {
+    const ids = latestReviewIds([build.review({ id: 40 }), build.review({ id: 41 }), build.review({ id: 39 })]);
+    expect(ids.get(build.review().members[0]!.ref)).toBe(41);
   });
 });
 

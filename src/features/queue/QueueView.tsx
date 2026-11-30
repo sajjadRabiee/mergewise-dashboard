@@ -8,7 +8,9 @@ import { HostBadge } from "../../ui/HostBadge";
 import { PageHead, Panel } from "../../ui/Panel";
 import { Ref } from "../../ui/Ref";
 import { Segmented } from "../../ui/Segmented";
+import { MoreMenu } from "../../ui/MoreMenu";
 import { Status } from "../../ui/Status";
+import { Verdict } from "../../ui/Verdict";
 import { FILTERS, queueRows, type QueueFilter, type QueueRow } from "./queueModel";
 import { useQueueActions } from "./useQueue";
 
@@ -91,10 +93,12 @@ function QueueTable({
 const cell = "border-t border-rule px-3 py-[11px] align-middle max-[760px]:border-0 max-[760px]:p-0";
 
 function Row({ row: r, actions }: { row: QueueRow; actions: ReturnType<typeof useQueueActions> }) {
+  const mine = actions.reviewNow.variables?.ref === r.ref;
   const err =
-    (actions.reviewNow.variables === r.ref && actions.reviewNow.error) ||
+    (mine && actions.reviewNow.error) ||
     (r.action.kind === "retry" && actions.retry.variables === r.action.reviewId && actions.retry.error);
-  const asked = actions.reviewNow.variables === r.ref && actions.reviewNow.isSuccess;
+  const asked = mine && actions.reviewNow.isSuccess;
+  const busy = mine && actions.reviewNow.isPending;
   return (
     <tr
       className={`max-[760px]:flex max-[760px]:flex-wrap max-[760px]:items-center max-[760px]:gap-x-3 max-[760px]:gap-y-2 max-[760px]:border-t max-[760px]:border-rule max-[760px]:px-4 max-[760px]:py-3 ${r.set ? "shadow-[inset_3px_0_0_var(--st-slate)]" : ""}`}
@@ -111,6 +115,7 @@ function Row({ row: r, actions }: { row: QueueRow; actions: ReturnType<typeof us
             <HostBadge kind={r.hostKind} />
             <Ref>{r.display}</Ref>
             <span>{r.author}</span>
+            {r.newChanges && <Verdict badge={{ label: "New changes since last review", tone: "blue" }} />}
             {r.linkedTo.length > 0 && (
               <span>
                 linked to <Ref>{r.linkedTo.join(", ")}</Ref>
@@ -150,15 +155,28 @@ function Row({ row: r, actions }: { row: QueueRow; actions: ReturnType<typeof us
             Retry
           </Button>
         )}
-        {r.action.kind === "review-now" && (
-          <Button
-            size="sm"
-            onClick={() => actions.reviewNow.mutate(r.ref)}
-            disabled={r.action.disabled || asked || (actions.reviewNow.isPending && actions.reviewNow.variables === r.ref)}
-          >
-            Review now
-          </Button>
-        )}
+        <div className="inline-flex items-center gap-1">
+          {r.action.kind === "review-changes" && (
+            <Button size="sm" variant="primary" onClick={() => actions.reviewNow.mutate({ ref: r.ref, scope: "changes" })} disabled={asked || busy}>
+              Review changes
+            </Button>
+          )}
+          {r.action.kind === "review-now" && (
+            <Button
+              size="sm"
+              onClick={() => actions.reviewNow.mutate({ ref: r.ref, scope: "full" })}
+              disabled={r.action.disabled || asked || busy}
+            >
+              {r.action.label}
+            </Button>
+          )}
+          {r.more && (
+            <MoreMenu
+              label={`More actions for ${r.display}`}
+              items={[{ label: r.more.label, disabled: asked || busy, onSelect: () => actions.reviewNow.mutate({ ref: r.ref, scope: "full" }) }]}
+            />
+          )}
+        </div>
       </td>
     </tr>
   );

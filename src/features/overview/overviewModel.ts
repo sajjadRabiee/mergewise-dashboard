@@ -112,7 +112,12 @@ export function rail(s: State, now: Date, windowS = 1200): Rail {
 }
 
 export function todayCounts(s: State) {
-  return { queue: s.queue.length, ...s.service.today };
+  const changed = s.queue.filter((cr) => cr.changed_since_review && cr.status !== "running").length;
+  return {
+    queue: s.queue.length,
+    queueLabel: changed ? `in the queue, ${changed} with new changes` : "in the queue",
+    ...s.service.today,
+  };
 }
 
 export function latestReviews(s: State, now: Date, n = 4) {

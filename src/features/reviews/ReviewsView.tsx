@@ -7,15 +7,17 @@ import { PageHead, Panel } from "../../ui/Panel";
 import { Ref } from "../../ui/Ref";
 import { ReviewBadge } from "../../ui/Verdict";
 import { ReviewDetailPanel } from "./ReviewDetail";
-import { listItem } from "./reviewsModel";
+import { latestReviewIds, listItem } from "./reviewsModel";
 import { useReviewList } from "./useReviews";
 
 export function ReviewsView() {
   const route = useHashRoute();
   const now = useNow();
   const list = useReviewList();
-  const timeout = useServiceState().data?.service.settings.review_timeout_s ?? 1800;
+  const state = useServiceState().data;
+  const timeout = state?.service.settings.review_timeout_s ?? 1800;
   const rows = list.data?.pages.flat() ?? [];
+  const ctx = { queue: state?.queue ?? [], latestIds: latestReviewIds([...rows, ...(state?.reviews ?? [])]) };
   const selected = route.reviewId ?? rows[0]?.id;
 
   return (
@@ -58,7 +60,7 @@ export function ReviewsView() {
               </div>
             )}
           </Panel>
-          {selected !== undefined && <ReviewDetailPanel id={selected} now={now} timeoutS={timeout} />}
+          {selected !== undefined && <ReviewDetailPanel id={selected} now={now} timeoutS={timeout} ctx={ctx} />}
         </div>
       )}
     </section>

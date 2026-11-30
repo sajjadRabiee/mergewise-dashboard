@@ -130,7 +130,7 @@ export function OverviewView() {
           </ul>
           <div className="grid grid-cols-4 border-t border-rule max-[760px]:grid-cols-2">
             {[
-              [counts.queue, "in the queue"],
+              [counts.queue, counts.queueLabel],
               [counts.reviewed, "reviewed today"],
               [counts.comments, "comments posted today"],
               [counts.failed, "failed today"],

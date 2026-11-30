@@ -6,10 +6,12 @@ import { Panel } from "../../ui/Panel";
 import { Ref } from "../../ui/Ref";
 import { toneVar } from "../../ui/tone";
 import { ReviewBadge } from "../../ui/Verdict";
-import { detailModel, undoErrorText, undoResultText } from "./reviewsModel";
+import { detailModel, undoErrorText, undoResultText, type DetailContext } from "./reviewsModel";
+import { useQueueActions } from "../queue/useQueue";
+import { Verdict } from "../../ui/Verdict";
 import { useReview, useReviewActions, useReviewLog } from "./useReviews";
 
-export function ReviewDetailPanel({ id, now, timeoutS }: { id: number; now: Date; timeoutS: number }) {
+export function ReviewDetailPanel({ id, now, timeoutS, ctx }: { id: number; now: Date; timeoutS: number; ctx?: DetailContext }) {
   const q = useReview(id);
   if (q.isPending) return <Panel className="p-6 text-ink-2">Loading review {id}</Panel>;
   if (q.isError)
@@ -20,7 +22,7 @@ export function ReviewDetailPanel({ id, now, timeoutS }: { id: number; now: Date
         </Note>
       </Panel>
     );
-  return <Detail key={id} m={detailModel(q.data, now, timeoutS)} />;
+  return <Detail key={id} m={detailModel(q.data, now, timeoutS, ctx)} />;
 }
 
 function Detail({ m }: { m: ReturnType<typeof detailModel> }) {
@@ -170,6 +172,8 @@ function Member({
   approve: ReturnType<typeof useReviewActions>["approve"];
 }) {
   const mine = approve.variables === mem.ref;
+  const { reviewNow } = useQueueActions();
+  const asked = reviewNow.variables?.ref === mem.ref;
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-t border-rule px-3.5 py-2.5 first:border-t-0">
       <div className="min-w-0">
@@ -178,12 +182,33 @@ function Member({
           <HostBadge kind={mem.hostKind} />
           <Ref>{mem.display}</Ref> at <Ref>{mem.head}</Ref>
         </div>
+        {mem.newChanges && (
+          <div className="mt-1.5">
+            <Verdict badge={{ label: "New changes since last review", tone: "blue" }} />
+          </div>
+        )}
+        {asked && reviewNow.error && (
+          <div className="mt-1 text-[13px] text-st-red" role="alert">
+            {reviewNow.error.message}
+          </div>
+        )}
         {mine && approve.error && (
           <div className="mt-1 text-[13px] text-st-red" role="alert">
             {approve.error.message}
           </div>
         )}
       </div>
+      <div className="flex flex-wrap justify-end gap-1.5">
+      {mem.newChanges && (
+        <Button
+          size="sm"
+          variant="primary"
+          onClick={() => reviewNow.mutate({ ref: mem.ref, scope: "changes" })}
+          disabled={asked && (reviewNow.isPending || reviewNow.isSuccess)}
+        >
+          {asked && reviewNow.isSuccess ? "Review changes asked" : "Review changes"}
+        </Button>
+      )}
       <Button
         size="sm"
         onClick={() => approve.mutate(mem.ref)}
@@ -192,6 +217,7 @@ function Member({
       >
         {mine && approve.isSuccess ? "Approved" : mem.approve.label}
       </Button>
+      </div>
     </div>
   );
 }

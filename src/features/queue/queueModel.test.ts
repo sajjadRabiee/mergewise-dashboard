@@ -62,12 +62,15 @@ describe("queueRows", () => {
   });
 
   test("failed row without a known review falls back to review now", () => {
-    expect(queueRows([build.cr({ status: "failed" })], [], now, "all", NEXT).rows[0]!.action).toEqual({ kind: "review-now" });
+    expect(queueRows([build.cr({ status: "failed" })], [], now, "all", NEXT).rows[0]!.action).toEqual({
+      kind: "review-now",
+      label: "Review now",
+    });
   });
 
   test("requested is disabled and waits for the next check", () => {
     const row = queueRows([build.cr({ status: "requested" })], [], now, "all", NEXT).rows[0]!;
-    expect(row.action).toEqual({ kind: "review-now", disabled: true });
+    expect(row.action).toEqual({ kind: "review-now", label: "Review now", disabled: true });
     expect(row.settle.text).toBe("At the next check, 10:05");
   });
 
@@ -76,5 +79,50 @@ describe("queueRows", () => {
     const r = queueRows(queue, s.reviews, now, "reviewing", NEXT);
     expect(r.rows.every((x) => x.badge.label === "Reviewing")).toBe(true);
     expect(r.counts).toEqual({ all: 3, waiting: 1, reviewing: 2, "needs-you": 0 });
+  });
+});
+
+describe("review changes", () => {
+  const one = (over: Parameters<typeof build.cr>[0]) => queueRows([build.cr(over)], [], now, "all", NEXT).rows[0]!;
+
+  test("a reviewed change request with new pushes offers Review changes, with Full review as the extra", () => {
+    const r = one({ status: "reviewed", last_reviewed_head: "88aa0f31", changed_since_review: true });
+    expect(r.newChanges).toBe(true);
+    expect(r.action).toEqual({ kind: "review-changes" });
+    expect(r.more).toEqual({ kind: "review-full", label: "Full review" });
+    expect(r.settle.text).toBe("Last reviewed at 88aa0f31");
+  });
+
+  test("reviewed before and unchanged: the button is Full review", () => {
+    const r = one({ status: "reviewed", last_reviewed_head: "88aa0f31", changed_since_review: false });
+    expect(r.newChanges).toBe(false);
+    expect(r.action).toEqual({ kind: "review-now", label: "Full review" });
+    expect(r.more).toBeNull();
+    expect(r.settle.text).toBe("Reviewed at this head");
+  });
+
+  test("never reviewed: Review now", () => {
+    expect(one({ status: "settle", last_reviewed_head: null, changed_since_review: false }).action).toEqual({
+      kind: "review-now",
+      label: "Review now",
+    });
+    expect(one({ status: "baseline", last_reviewed_head: null, changed_since_review: false }).action).toEqual({
+      kind: "review-now",
+      label: "Review now",
+    });
+  });
+
+  test("a standing request stays disabled, still marked as changed", () => {
+    const r = one({ status: "requested", last_reviewed_head: "88aa0f31", changed_since_review: true });
+    expect(r.action).toEqual({ kind: "review-now", label: "Full review", disabled: true });
+    expect(r.more).toBeNull();
+    expect(r.newChanges).toBe(true);
+  });
+
+  test("a running review is not marked as changed", () => {
+    const s = fixtures.state;
+    const r = queueRows(s.queue, s.reviews, now, "all", NEXT).rows.find((x) => x.display === "acme/api!12")!;
+    expect(r.newChanges).toBe(false);
+    expect(r.action.kind).toBe("open-review");
   });
 });

@@ -1,5 +1,5 @@
 import { ApiError } from "../../api/client";
-import type { Comment, ReviewDetail, ReviewRow, UndoResult } from "../../api/types";
+import type { ChangeRequestRow, Comment, ReviewDetail, ReviewRow, UndoResult } from "../../api/types";
 import { outcome, reviewBadge, severity, type Badge } from "../../lib/status";
 import { formatClock, formatDuration, formatDurationExact, formatWhen, secondsSince } from "../../lib/time";
 import { hostName } from "../connections/connectionsModel";
@@ -50,7 +50,17 @@ export type CommentView = {
   display: string;
 };
 
-export function detailModel(d: ReviewDetail, now: Date, timeoutS: number) {
+/** The newest review id for each change request ref, from rows newest-first or in any order. */
+export function latestReviewIds(reviews: ReviewRow[]): Map<string, number> {
+  const ids = new Map<string, number>();
+  for (const r of reviews) for (const m of r.members) if ((ids.get(m.ref) ?? -1) < r.id) ids.set(m.ref, r.id);
+  return ids;
+}
+
+export type DetailContext = { queue: ChangeRequestRow[]; latestIds: Map<string, number> };
+
+export function detailModel(d: ReviewDetail, now: Date, timeoutS: number, ctx?: DetailContext) {
+  const queueRow = new Map((ctx?.queue ?? []).map((cr) => [cr.ref, cr]));
   const facts: string[] = [];
   if (d.started_at && d.finished_at) {
     facts.push(
@@ -108,6 +118,12 @@ export function detailModel(d: ReviewDetail, now: Date, timeoutS: number) {
       title: m.title,
       head: m.head,
       hostKind: m.host_kind,
+      /** This is the change request's latest review and it has new pushes since: offer Review changes. */
+      newChanges: Boolean(
+        queueRow.get(m.ref)?.changed_since_review &&
+          queueRow.get(m.ref)?.status !== "running" &&
+          ctx?.latestIds.get(m.ref) === d.id,
+      ),
       approve: {
         label: `Approve on ${hostName(m.host_kind)}`,
         disabled: !m.can_write,
