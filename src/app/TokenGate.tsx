@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from "react";
 import type { Auth } from "../api/auth";
-import { ApiError, call, createApi } from "../api/client";
+import { ApiError, call, createApi, normalizeBaseUrl } from "../api/client";
 import { Button } from "../ui/Button";
 import { Field, Input } from "../ui/Field";
 import { Note } from "../ui/Note";
@@ -23,7 +23,7 @@ export function TokenGate({
 
   async function connect(e: FormEvent) {
     e.preventDefault();
-    const auth = { baseUrl: baseUrl.trim(), token: token.trim() };
+    const auth = { baseUrl: normalizeBaseUrl(baseUrl), token: token.trim() };
     if (!auth.token) return setError("Paste the API token first.");
     setBusy(true);
     setError(null);

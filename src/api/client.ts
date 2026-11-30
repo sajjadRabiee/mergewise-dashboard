@@ -16,10 +16,20 @@ export class ApiError extends Error {
   }
 }
 
+/**
+ * The service address as typed by a person: "localhost:8766" gains http://, and a pasted ".../api/v1" or a
+ * trailing slash is dropped. Empty means this page's origin (the dashboard served by the core, or the dev proxy).
+ */
+export function normalizeBaseUrl(input: string): string {
+  let s = input.trim();
+  if (!s) return "";
+  if (!/^[a-z][a-z0-9+.-]*:\/\//i.test(s)) s = `http://${s}`;
+  return s.replace(/\/+$/, "").replace(/\/api\/v1$/, "").replace(/\/+$/, "");
+}
+
 /** `${baseUrl}/api/v1`; an empty baseUrl means this page's origin. */
 export function apiRoot(baseUrl: string): string {
-  const base = baseUrl.trim().replace(/\/+$/, "") || globalThis.location.origin;
-  return `${base}/api/v1`;
+  return `${normalizeBaseUrl(baseUrl) || globalThis.location.origin}/api/v1`;
 }
 
 export function createApi(auth: Auth, fetchImpl: typeof fetch = (...a) => fetch(...a)): Api {
@@ -53,5 +63,10 @@ export async function call<T>(p: Promise<{ data?: T; error?: unknown; response: 
   if (body && typeof body === "object" && body.error && typeof body.error.code === "string") {
     return Promise.reject(new ApiError(status, body.error.code, String(body.error.message ?? body.error.code)));
   }
-  throw new ApiError(status, `http-${status}`, typeof body === "string" && body ? body : `The service answered ${status}.`);
+  // No JSON error body, so the answer is not from the service. A gateway status means the dev proxy or a reverse
+  // proxy could not reach it. Any other non-JSON body (an HTML error page, say) is never shown raw.
+  if ([502, 503, 504].includes(status)) {
+    throw new ApiError(status, "unreachable", `No answer from the service (${status}).`);
+  }
+  throw new ApiError(status, `http-${status}`, `The service answered ${status}.`);
 }

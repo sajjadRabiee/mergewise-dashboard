@@ -24,3 +24,14 @@ test("a working token is saved", async () => {
   fireEvent.click(screen.getByRole("button", { name: "Connect" }));
   await waitFor(() => expect(onSaved).toHaveBeenCalledWith({ baseUrl: "", token: "good" }));
 });
+
+test("the address is saved normalised", async () => {
+  const onSaved = vi.fn();
+  const f = fakeFetch(json(200, fixtures.state));
+  render(<TokenGate message={null} onSaved={onSaved} fetchImpl={f.impl} />);
+  fireEvent.change(screen.getByLabelText("Service address"), { target: { value: "127.0.0.1:8766/api/v1" } });
+  fireEvent.change(screen.getByLabelText("API token"), { target: { value: "good" } });
+  fireEvent.click(screen.getByRole("button", { name: "Connect" }));
+  await waitFor(() => expect(onSaved).toHaveBeenCalledWith({ baseUrl: "http://127.0.0.1:8766", token: "good" }));
+  expect(f.calls[0]!.url).toBe("http://127.0.0.1:8766/api/v1/state");
+});
