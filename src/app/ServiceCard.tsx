@@ -32,7 +32,7 @@ export function ServiceCard({ state, live }: { state: State | undefined; live: S
         ) : (
           <>
             <Button size="sm" onClick={() => checkNow.mutate()} disabled={checkNow.isPending}>
-              {checkNow.isSuccess ? "Checking" : "Check now"}
+              {checkNow.isPending ? "Checking" : "Check now"}
             </Button>
             <Button size="sm" variant="quiet" onClick={() => pause.mutate(undefined)} disabled={pause.isPending}>
               Pause
