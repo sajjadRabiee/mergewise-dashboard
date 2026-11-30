@@ -1,0 +1,10 @@
+# Local planning docs; never tracked (same rule as the core repo).
+docs/superpowers/
+.superpowers/
+node_modules/
+dist/
+coverage/
+*.local
+.env*.local
+.DS_Store
+.playwright-mcp/
