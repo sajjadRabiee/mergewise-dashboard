@@ -11,7 +11,7 @@
     "preview": "vite preview",
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "gen:api": "openapi-typescript \"${MERGEWISE_OPENAPI:-../mergewise/api/openapi.yaml}\" -o src/api/schema.d.ts",
+    "gen:api": "openapi-typescript \"${MERGEWISE_OPENAPI:-../mergewise/api/openapi.yaml}\" -o src/api/schema.d.ts && node scripts/gen-examples.mjs",
     "check:api": "openapi-typescript \"${MERGEWISE_OPENAPI:-../mergewise/api/openapi.yaml}\" -o .schema-check.d.ts && diff -q .schema-check.d.ts src/api/schema.d.ts; s=$?; rm -f .schema-check.d.ts; exit $s",
     "check": "npm run typecheck && npm test && sh scripts/scrub-check.sh"
   },
@@ -34,8 +34,9 @@
     "jsdom": "^29.1.1",
     "openapi-typescript": "^7.13.0",
     "tailwindcss": "^4.3.5",
-    "typescript": "^7.0.2",
+    "typescript": "^5.9.3",
     "vite": "^8.4.0",
-    "vitest": "^4.1.12"
+    "vitest": "^4.1.12",
+    "yaml": "^2.9.1"
   }
 }
