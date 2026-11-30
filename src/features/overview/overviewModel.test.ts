@@ -134,3 +134,9 @@ test("connectionMini", () => {
     ok: false,
   });
 });
+
+test("a zero check interval cannot loop forever", () => {
+  const s = fixtures.state;
+  (s.service.settings as { tick_s: number }).tick_s = 0;
+  expect(rail(s, now).checks.map((c) => c.at)).toEqual(["10:05"]);
+});

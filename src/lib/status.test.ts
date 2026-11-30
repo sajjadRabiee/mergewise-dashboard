@@ -62,3 +62,8 @@ describe("status vocabulary", () => {
     });
   });
 });
+
+test("a severity or outcome this dashboard doesn't know reads neutrally instead of crashing", () => {
+  expect(severity("critical" as never)).toEqual({ label: "critical", tone: "grey" });
+  expect(outcome("superseded" as never)).toEqual({ label: "superseded", tone: "grey" });
+});

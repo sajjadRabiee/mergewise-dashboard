@@ -62,8 +62,9 @@ export const OUTCOMES = keysOf(OUTCOME);
 export const crStatus = (s: ChangeRequestStatus): Badge => CR[s] ?? CR.unknown;
 export const reviewStatus = (s: ReviewStatus): Badge => REVIEW[s] ?? b(s, "grey", true);
 export const verdictBadge = (v: Verdict): Badge | null => (v ? VERDICT[v] : null);
-export const severity = (s: Severity): Badge => SEVERITY[s];
-export const outcome = (o: Outcome): Badge => OUTCOME[o];
+// A newer service may send values this dashboard doesn't know yet: show them neutrally rather than crash.
+export const severity = (s: Severity): Badge => SEVERITY[s] ?? b(String(s), "grey");
+export const outcome = (o: Outcome): Badge => OUTCOME[o] ?? b(String(o), "grey");
 
 /** A finished review shows its verdict; anything else shows its status. */
 export function reviewBadge(r: Pick<ReviewRow, "status" | "verdict">): { kind: "verdict" | "status"; badge: Badge } {

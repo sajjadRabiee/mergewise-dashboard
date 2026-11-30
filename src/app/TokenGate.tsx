@@ -78,7 +78,7 @@ export function TokenGate({
                 value={token}
                 onChange={(e) => setToken(e.target.value)}
                 placeholder="Paste the token"
-                autoComplete="off"
+                autoComplete="one-time-code"
                 autoFocus
               />
             </Field>

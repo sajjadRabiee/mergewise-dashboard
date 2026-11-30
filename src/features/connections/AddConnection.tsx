@@ -126,7 +126,7 @@ export function AddConnection({ onDone }: { onDone: () => void }) {
                   <Input
                     mono
                     type="password"
-                    autoComplete="off"
+                    autoComplete="one-time-code"
                     required
                     value={s.readToken}
                     onChange={(e) => dispatch({ type: "setField", field: "readToken", value: e.target.value })}
@@ -143,7 +143,7 @@ export function AddConnection({ onDone }: { onDone: () => void }) {
                   <Input
                     mono
                     type="password"
-                    autoComplete="off"
+                    autoComplete="one-time-code"
                     placeholder="Leave empty to review without posting"
                     value={s.writeToken}
                     onChange={(e) => dispatch({ type: "setField", field: "writeToken", value: e.target.value })}

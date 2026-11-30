@@ -71,8 +71,11 @@ export function rail(s: State, now: Date, windowS = 1200): Rail {
   const checkTimes: number[] = [];
   if (!s.service.paused && s.service.next_tick_at) {
     const step = s.service.settings.tick_s * 1000;
-    for (let t = new Date(s.service.next_tick_at).getTime(); t <= end; t += step) {
-      if (t >= t0) checkTimes.push(t);
+    const first = new Date(s.service.next_tick_at).getTime();
+    if (!(step > 0)) {
+      if (first >= t0 && first <= end) checkTimes.push(first); // no interval known: only the next check
+    } else {
+      for (let t = first; t <= end; t += step) if (t >= t0) checkTimes.push(t);
     }
   }
   const pickup = (t: number) => {

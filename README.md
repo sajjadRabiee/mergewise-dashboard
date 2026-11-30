@@ -29,7 +29,7 @@ again.
 
 ## Development
 
-Needs Node 20 or newer.
+Needs Node 20.19+, 22.13+ or 24+ (what Vite 8 and jsdom need).
 
 ```sh
 npm install

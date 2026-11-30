@@ -136,7 +136,7 @@ function EditForm({ c, onDone }: { c: Connection; onDone: () => void }) {
           <Input value={label} onChange={(e) => setLabel(e.target.value)} />
         </Field>
         <Field label="New read token" help="Leave empty to keep the current one.">
-          <Input mono type="password" autoComplete="off" value={readToken} onChange={(e) => setReadToken(e.target.value)} />
+          <Input mono type="password" autoComplete="one-time-code" value={readToken} onChange={(e) => setReadToken(e.target.value)} />
         </Field>
         <Field
           label="New write token"
@@ -145,7 +145,7 @@ function EditForm({ c, onDone }: { c: Connection; onDone: () => void }) {
           <Input
             mono
             type="password"
-            autoComplete="off"
+            autoComplete="one-time-code"
             value={writeToken}
             disabled={removeWrite}
             onChange={(e) => setWriteToken(e.target.value)}
