@@ -2,6 +2,7 @@ import type { StreamStatus } from "../api/sse";
 import type { State } from "../api/types";
 import { hrefFor, type View } from "../lib/route";
 import { navCounts } from "./shellModel";
+import { DevOriginNotice } from "./DevOriginNotice";
 import { ServiceCard } from "./ServiceCard";
 
 const LABELS: Record<View, string> = {
@@ -48,6 +49,9 @@ export function Sidebar({ view, state, live, error }: { view: View; state: State
         ))}
       </nav>
       <ServiceCard state={state} live={live} error={error} />
+      <div className="max-[760px]:hidden">
+        <DevOriginNotice />
+      </div>
       <div className="pl-2 text-xs text-ink-3 max-[760px]:hidden">
         Press <kbd className="kbd">?</kbd> for shortcuts
       </div>

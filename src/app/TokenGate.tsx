@@ -5,6 +5,7 @@ import { Button } from "../ui/Button";
 import { Field, Input } from "../ui/Field";
 import { Note } from "../ui/Note";
 import { Panel } from "../ui/Panel";
+import { DevOriginNotice } from "./DevOriginNotice";
 import { connectionBanner, UNAUTHORIZED_MESSAGE } from "./shellModel";
 
 export function TokenGate({
@@ -94,9 +95,7 @@ export function TokenGate({
             </div>
           </form>
         </Panel>
-        <p className="text-[13px] text-ink-3">
-          Service not running? Start it with <code>mergewise serve</code>.
-        </p>
+        <DevOriginNotice />
       </div>
     </main>
   );
