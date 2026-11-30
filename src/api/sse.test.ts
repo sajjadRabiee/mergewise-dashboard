@@ -78,6 +78,24 @@ describe("runEventStream", () => {
     expect(statuses).toEqual(["connecting", "open", "down"]);
   });
 
+  test("a stream that goes silent past idleMs is dropped and retried", async () => {
+    const ctrl = new AbortController();
+    const statuses: string[] = [];
+    const silent = () => new Response(new ReadableStream({ start() {} }), { status: 200 });
+    await runEventStream({
+      url: "http://x/api/v1/events",
+      token: "t",
+      fetchImpl: fakeFetch(silent).impl,
+      signal: ctrl.signal,
+      idleMs: 30,
+      onEvent: () => {},
+      onStatus: (s) => statuses.push(s),
+      onUnauthorized: () => {},
+      sleep: async () => ctrl.abort(),
+    });
+    expect(statuses).toEqual(["connecting", "open", "down"]);
+  });
+
   test("401 stops and reports", async () => {
     const f = fakeFetch(json(401, { error: { code: "unauthorized", message: "no" } }));
     let unauthorized = 0;

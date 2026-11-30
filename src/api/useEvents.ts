@@ -11,9 +11,10 @@ export function invalidateFor(qc: QueryClient, e: SseEvent): void {
   switch (e.event) {
     case "state-changed":
       inv(keys.state);
-      inv(keys.changeRequests);
       inv(keys.reviews);
       inv(keys.connections);
+      inv(keys.lessons);
+      inv(keys.settings);
       break;
     case "review-started":
     case "review-finished": {
@@ -41,13 +42,19 @@ export function useEvents(auth: Auth | null, onUnauthorized: () => void, fetchIm
   useEffect(() => {
     if (token === undefined || baseUrl === undefined) return;
     const ctrl = new AbortController();
+    let connectedBefore = false;
     void runEventStream({
       url: `${apiRoot(baseUrl)}/events`,
       token,
       fetchImpl,
       signal: ctrl.signal,
       onEvent: (e) => invalidateFor(qc, e),
-      onStatus: setStatus,
+      onStatus: (s) => {
+        // Events sent while the stream was down are lost: on every reconnect, refetch everything.
+        if (s === "open" && connectedBefore) void qc.invalidateQueries();
+        if (s === "open") connectedBefore = true;
+        setStatus(s);
+      },
       onUnauthorized: () => unauthorized.current(),
     });
     return () => ctrl.abort();

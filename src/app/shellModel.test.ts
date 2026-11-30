@@ -75,7 +75,7 @@ test("liveBadge", () => {
   });
   expect(liveBadge("down")).toEqual({
     badge: { label: "Polling", tone: "grey", hollow: true },
-    title: "No live connection to the service. Refreshing every 60 s and reconnecting.",
+    title: "No live connection to the service. The status refreshes every 60 s; everything refreshes when it reconnects.",
   });
   expect(liveBadge("connecting").badge.label).toBe("Polling");
 });

@@ -43,11 +43,6 @@ export function createApi(auth: Auth, fetchImpl: typeof fetch = (...a) => fetch(
   return api;
 }
 
-/** Path segment for an opaque change-request ref. */
-export function encodeRef(ref: string): string {
-  return encodeURIComponent(ref);
-}
-
 /** Awaits an openapi-fetch call and returns its data, or throws ApiError. */
 export async function call<T>(p: Promise<{ data?: T; error?: unknown; response: Response }>): Promise<T> {
   let res: { data?: T; error?: unknown; response: Response };

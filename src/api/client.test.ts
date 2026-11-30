@@ -1,14 +1,10 @@
 import { describe, expect, test } from "vitest";
-import { ApiError, call, createApi, encodeRef, normalizeBaseUrl } from "./client";
+import { ApiError, call, createApi, normalizeBaseUrl } from "./client";
 import { fakeFetch, fixtures, json } from "../test/fixtures";
 
 const auth = { baseUrl: "http://127.0.0.1:8777", token: "t0k" };
 
 describe("client", () => {
-  test("encodes ref as one segment", () => {
-    expect(encodeRef("gl-1:acme/backend/api:12")).toBe("gl-1%3Aacme%2Fbackend%2Fapi%3A12");
-  });
-
   test("sends bearer token", async () => {
     const f = fakeFetch(json(200, fixtures.state));
     const api = createApi(auth, f.impl);
@@ -22,6 +18,12 @@ describe("client", () => {
     const f = fakeFetch(json(200, fixtures.health));
     await call(createApi({ baseUrl: "", token: "t" }, f.impl).GET("/health"));
     expect(new URL(f.calls[0]!.url).pathname).toBe("/api/v1/health");
+  });
+
+  test("encodes a ref with / and : as one path segment", async () => {
+    const f = fakeFetch(new Response(null, { status: 202 }));
+    await call(createApi(auth, f.impl).POST("/change-requests/{ref}/review-now", { params: { path: { ref: "gl-1:acme/backend/api:12" } }, body: { scope: "full" } }));
+    expect(f.calls[0]!.url).toBe("http://127.0.0.1:8777/api/v1/change-requests/gl-1%3Aacme%2Fbackend%2Fapi%3A12/review-now");
   });
 
   test("posts review-now to encoded ref", async () => {

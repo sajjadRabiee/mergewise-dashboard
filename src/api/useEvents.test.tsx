@@ -48,3 +48,34 @@ test("a burst of events refetches state once", async () => {
   await waitFor(() => expect(result.current.isFetching).toBe(false));
   expect(fetches).toBe(2);
 });
+
+test("state-changed also refreshes lessons and settings", async () => {
+  const { qc, f, wrapper } = setup("event: state-changed\ndata: {}\n\n");
+  const spy = vi.spyOn(qc, "invalidateQueries");
+  renderHook(() => useEvents({ baseUrl: "http://x", token: "t" }, () => {}, f.impl), { wrapper });
+  await waitFor(() => expect(spy).toHaveBeenCalledWith({ queryKey: ["lessons"] }, { cancelRefetch: false }));
+  expect(spy).toHaveBeenCalledWith({ queryKey: ["settings"] }, { cancelRefetch: false });
+});
+
+test("everything is refetched when the stream reconnects, not on the first connect", async () => {
+  const qc = new QueryClient();
+  const spy = vi.spyOn(qc, "invalidateQueries");
+  const f = fakeFetch(
+    () => new Response(": connected\n\n"),
+    () => new Response(": connected\n\n"),
+    never,
+  );
+  const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={qc}>{children}</QueryClientProvider>;
+  vi.useFakeTimers({ shouldAdvanceTime: true });
+  try {
+    renderHook(() => useEvents({ baseUrl: "http://x", token: "t" }, () => {}, f.impl), { wrapper });
+    await waitFor(() => expect(f.calls.length).toBeGreaterThanOrEqual(2), { timeout: 5000 });
+    await vi.advanceTimersByTimeAsync(3000);
+    await waitFor(() => expect(f.calls.length).toBe(3));
+    // Connection 1 opens (no refetch), connection 2 opens again (refetch everything), connection 3 never answers.
+    const all = spy.mock.calls.filter((c) => c[0] === undefined);
+    expect(all).toHaveLength(1);
+  } finally {
+    vi.useRealTimers();
+  }
+});

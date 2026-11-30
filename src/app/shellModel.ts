@@ -63,6 +63,6 @@ export function liveBadge(status: StreamStatus): { badge: Badge; title: string }
     ? { badge: { label: "Live", tone: "green" }, title: "Updates arrive as they happen." }
     : {
         badge: { label: "Polling", tone: "grey", hollow: true },
-        title: "No live connection to the service. Refreshing every 60 s and reconnecting.",
+        title: "No live connection to the service. The status refreshes every 60 s; everything refreshes when it reconnects.",
       };
 }

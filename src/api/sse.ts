@@ -46,6 +46,8 @@ export function nextDelay(attempt: number): number {
 
 /** A connection that lived at least this long resets the backoff. */
 const HEALTHY_MS = 30_000;
+/** The service sends a heartbeat every 15 s; this much silence means the connection is dead. */
+const IDLE_MS = 45_000;
 
 export type EventStreamOptions = {
   url: string;
@@ -57,6 +59,7 @@ export type EventStreamOptions = {
   onUnauthorized(): void;
   sleep?: (ms: number) => Promise<void>;
   now?: () => number;
+  idleMs?: number;
 };
 
 /**
@@ -71,10 +74,19 @@ export async function runEventStream(o: EventStreamOptions): Promise<void> {
   while (!o.signal.aborted) {
     o.onStatus("connecting");
     const started = now();
+    // One controller per connection: aborted by the caller, or when the stream goes silent for idleMs.
+    const conn = new AbortController();
+    const stop = () => conn.abort();
+    o.signal.addEventListener("abort", stop);
+    let idle: ReturnType<typeof setTimeout> | undefined;
+    const arm = () => {
+      clearTimeout(idle);
+      idle = setTimeout(stop, o.idleMs ?? IDLE_MS);
+    };
     try {
       const res = await fetchImpl(o.url, {
         headers: { Authorization: `Bearer ${o.token}`, Accept: "text/event-stream" },
-        signal: o.signal,
+        signal: conn.signal,
       });
       if (res.status === 401) {
         o.onUnauthorized();
@@ -83,15 +95,21 @@ export async function runEventStream(o: EventStreamOptions): Promise<void> {
       if (res.ok && res.body) {
         o.onStatus("open");
         const reader = res.body.pipeThrough(new TextDecoderStream()).getReader();
+        conn.signal.addEventListener("abort", () => void reader.cancel().catch(() => {}));
         const parser = createSseParser();
+        arm();
         for (;;) {
           const { done, value } = await reader.read();
           if (done) break;
+          arm();
           for (const e of parser.push(value)) o.onEvent(e);
         }
       }
     } catch {
-      // network failure or abort; handled below
+      // network failure, abort or idle timeout; handled below
+    } finally {
+      clearTimeout(idle);
+      o.signal.removeEventListener("abort", stop);
     }
     if (o.signal.aborted) return;
     o.onStatus("down");
