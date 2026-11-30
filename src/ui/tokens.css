@@ -1,0 +1,145 @@
+@import "tailwindcss";
+
+/* Tokens from docs/mockups/dashboard.html. Change them there first. */
+:root {
+  color-scheme: light;
+  --paper: #edf0f3;
+  --surface: #f9fafb;
+  --sunk: #e3e8ed;
+  --ink: #17212b;
+  --ink-2: #4d5b69;
+  --ink-3: #7b8794;
+  --rule: #d2d9e0;
+  --mark: #f3d34a;
+  --mark-ink: #1d1a08;
+  --focus: #2f5bd3;
+  --st-blue: #2f5bd3;
+  --st-slate: #5a7394;
+  --st-green: #23794b;
+  --st-orange: #b8581a;
+  --st-red: #bf2f2a;
+  --st-purple: #7b48b0;
+  --st-grey: #6f7b87;
+  --sans: "Schibsted Grotesk Variable", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --mono: "Martian Mono Variable", ui-monospace, "SF Mono", Menlo, monospace;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    color-scheme: dark;
+    --paper: #131a21;
+    --surface: #1a232c;
+    --sunk: #0f151b;
+    --ink: #e4e9ee;
+    --ink-2: #a3afbb;
+    --ink-3: #74818e;
+    --rule: #2a3541;
+    --mark: #e9c93c;
+    --mark-ink: #1d1a08;
+    --focus: #7c9cf2;
+    --st-blue: #7c9cf2;
+    --st-slate: #8fa4c0;
+    --st-green: #5cc48b;
+    --st-orange: #ec9455;
+    --st-red: #f0726a;
+    --st-purple: #b993e3;
+    --st-grey: #8c98a4;
+  }
+}
+:root[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #131a21;
+  --surface: #1a232c;
+  --sunk: #0f151b;
+  --ink: #e4e9ee;
+  --ink-2: #a3afbb;
+  --ink-3: #74818e;
+  --rule: #2a3541;
+  --mark: #e9c93c;
+  --mark-ink: #1d1a08;
+  --focus: #7c9cf2;
+  --st-blue: #7c9cf2;
+  --st-slate: #8fa4c0;
+  --st-green: #5cc48b;
+  --st-orange: #ec9455;
+  --st-red: #f0726a;
+  --st-purple: #b993e3;
+  --st-grey: #8c98a4;
+}
+
+@theme inline {
+  --color-paper: var(--paper);
+  --color-surface: var(--surface);
+  --color-sunk: var(--sunk);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-ink-3: var(--ink-3);
+  --color-rule: var(--rule);
+  --color-mark: var(--mark);
+  --color-mark-ink: var(--mark-ink);
+  --color-focus: var(--focus);
+  --color-st-blue: var(--st-blue);
+  --color-st-slate: var(--st-slate);
+  --color-st-green: var(--st-green);
+  --color-st-orange: var(--st-orange);
+  --color-st-red: var(--st-red);
+  --color-st-purple: var(--st-purple);
+  --color-st-grey: var(--st-grey);
+  --font-sans: var(--sans);
+  --font-mono: var(--mono);
+  --radius-panel: 10px;
+  --radius-control: 6px;
+  --radius-chip: 4px;
+}
+
+@layer base {
+  html {
+    -webkit-text-size-adjust: 100%;
+  }
+  body {
+    margin: 0;
+    background: var(--paper);
+    color: var(--ink);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.5;
+  }
+  a {
+    color: inherit;
+    text-underline-offset: 3px;
+    text-decoration-color: var(--ink-3);
+  }
+  a:hover {
+    text-decoration-color: currentColor;
+  }
+  :focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+    border-radius: 3px;
+  }
+  [hidden] {
+    display: none !important;
+  }
+  code,
+  .font-mono {
+    font-family: var(--mono);
+    font-stretch: 87.5%;
+    letter-spacing: -0.01em;
+  }
+  code {
+    font-size: 0.86em;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      transition: none !important;
+      animation: none !important;
+    }
+  }
+}
+
+@keyframes mark-pulse {
+  50% {
+    box-shadow: 0 0 0 5px color-mix(in srgb, var(--mark) 0%, transparent);
+  }
+}
