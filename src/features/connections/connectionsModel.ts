@@ -47,6 +47,9 @@ export function connectionFacts(c: Connection, now: Date): Fact[] {
       : { text: "Review only: no write token, posts nothing", tone: "plain" },
   );
   facts.push(watching(c));
+  if (c.paused_reason) {
+    facts.push({ text: `${pausedText(c.paused_reason)}. Replace the write token, or resume the service.`, tone: "bad" });
+  }
   if (c.last_error) facts.push({ text: errorText(c.last_error, host), tone: "bad" });
   else if (c.last_ok_at) facts.push({ text: `Last checked ${formatWhen(c.last_ok_at, now)}`, tone: "faint" });
   return facts;
@@ -68,4 +71,14 @@ export function editBody(c: Connection, f: EditForm): ConnectionUpdate | null {
   if (f.removeWrite) body.write_token = null;
   else if (f.writeToken.trim()) body.write_token = f.writeToken.trim();
   return Object.keys(body).length ? body : null;
+}
+
+const PAUSED: Record<string, string> = {
+  "write-token": "posting with the write token failed",
+  "write-keychain": "the write token could not be read from the keyring",
+};
+
+/** Why a connection posts nothing for now (Connection.paused_reason), in words. */
+export function pausedText(code: string): string {
+  return `Posting paused: ${PAUSED[code] ?? code}`;
 }

@@ -1,6 +1,6 @@
 import type { ConnectionSummary, ReviewRow, RunRow, State } from "../../api/types";
-import { errorText, hostName } from "../connections/connectionsModel";
-import { reviewBadge } from "../../lib/status";
+import { errorText, hostName, pausedText } from "../connections/connectionsModel";
+import { reviewBadge, type Badge } from "../../lib/status";
 import { formatClock, formatDuration, formatWhen, secondsSince } from "../../lib/time";
 
 export type NowPanel =
@@ -163,11 +163,21 @@ export function connectionMini(c: ConnectionSummary, now: Date) {
   const parts = [c.scope === "all" ? "All repos" : "Selected repos"];
   if (!c.has_write_token) parts.push("review only");
   if (c.last_ok_at) parts.push(`checked ${formatWhen(c.last_ok_at, now)}`);
+  const status: Badge = c.last_error
+    ? { label: "Error", tone: "red" }
+    : c.paused_reason
+      ? { label: "Paused", tone: "orange" }
+      : { label: "OK", tone: "green" };
   return {
     id: c.id,
     label: c.label,
     hostKind: c.host_kind,
-    sub: c.last_error ? errorText(c.last_error, hostName(c.host_kind)) : parts.join(", "),
-    ok: !c.last_error,
+    sub: c.last_error
+      ? errorText(c.last_error, hostName(c.host_kind))
+      : c.paused_reason
+        ? pausedText(c.paused_reason)
+        : parts.join(", "),
+    ok: !c.last_error && !c.paused_reason,
+    status,
   };
 }

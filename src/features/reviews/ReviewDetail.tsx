@@ -7,7 +7,7 @@ import { Panel } from "../../ui/Panel";
 import { Ref } from "../../ui/Ref";
 import { toneVar } from "../../ui/tone";
 import { ReviewBadge } from "../../ui/Verdict";
-import { detailModel, undoErrorText, undoResultText, type DetailContext } from "./reviewsModel";
+import { approveErrorView, detailModel, undoErrorText, undoResultText, type DetailContext } from "./reviewsModel";
 import { useQueueActions } from "../queue/useQueue";
 import { Verdict } from "../../ui/Verdict";
 import { useReview, useReviewActions, useReviewLog } from "./useReviews";
@@ -174,6 +174,7 @@ function Member({
   const [confirming, setConfirming] = useState(false);
   const { reviewNow } = useQueueActions();
   const asked = reviewNow.variables?.ref === mem.ref;
+  const approveError = mine && approve.error ? approveErrorView(approve.error) : null;
   return (
     <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 border-t border-rule px-3.5 py-2.5 first:border-t-0">
       <div className="min-w-0">
@@ -195,14 +196,14 @@ function Member({
             {reviewNow.error.message}
           </div>
         )}
-        {mine && approve.error && (
+        {mine && approveError && (
           <div className="mt-1 text-[13px] text-st-red" role="alert">
-            {approve.error.message}
+            {approveError.text}
           </div>
         )}
       </div>
       <div className="flex flex-wrap justify-end gap-1.5">
-      {mem.newChanges && (
+      {(mem.newChanges || approveError?.offerReviewChanges) && (
         <Button
           size="sm"
           variant="primary"

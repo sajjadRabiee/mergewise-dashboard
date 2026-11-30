@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { connectionFacts, connectionMeta, editBody, errorText, hostAddress, hostName, testSummary } from "./connectionsModel";
+import { connectionFacts, connectionMeta, editBody, errorText, hostAddress, hostName, pausedText, testSummary } from "./connectionsModel";
 import { fixtures } from "../../test/fixtures";
 
 describe("connection helpers", () => {
@@ -81,4 +81,18 @@ test("editBody sends only what changed", () => {
   expect(editBody(c, { ...blank, readToken: " glpat-x \n" })).toEqual({ read_token: "glpat-x" });
   expect(editBody(c, { ...blank, writeToken: "w" })).toEqual({ write_token: "w" });
   expect(editBody(c, { ...blank, writeToken: "w", removeWrite: true })).toEqual({ write_token: null });
+});
+
+describe("posting paused", () => {
+  const now = new Date("2026-11-30T10:00:30Z");
+  test("a paused connection says so, in words, with how to clear it", () => {
+    const c = { ...fixtures.connections[0]!, paused_reason: "write-token" };
+    expect(connectionFacts(c, now)).toContainEqual({
+      text: "Posting paused: posting with the write token failed. Replace the write token, or resume the service.",
+      tone: "bad",
+    });
+    expect(pausedText("write-keychain")).toBe("Posting paused: the write token could not be read from the keyring");
+    expect(pausedText("something-new")).toBe("Posting paused: something-new");
+    expect(connectionFacts({ ...fixtures.connections[0]!, paused_reason: null }, now).some((f) => f.text.startsWith("Posting paused"))).toBe(false);
+  });
 });

@@ -127,7 +127,7 @@ test("runLine", () => {
 
 test("connectionMini", () => {
   const [gl, gh] = fixtures.state.connections;
-  expect(connectionMini(gl!, now)).toEqual({ id: "gl-1", label: "Work GitLab", hostKind: "gitlab", sub: "Selected repos, checked 10:00", ok: true });
+  expect(connectionMini(gl!, now)).toMatchObject({ id: "gl-1", label: "Work GitLab", hostKind: "gitlab", sub: "Selected repos, checked 10:00", ok: true });
   expect(connectionMini(gh!, now).sub).toBe("All repos, review only, checked 10:00");
   expect(connectionMini({ ...gl!, last_error: "token-expired" }, now)).toMatchObject({
     sub: "The token expired. GitLab answered 401.",
@@ -139,4 +139,14 @@ test("a zero check interval cannot loop forever", () => {
   const s = fixtures.state;
   (s.service.settings as { tick_s: number }).tick_s = 0;
   expect(rail(s, now).checks.map((c) => c.at)).toEqual(["10:05"]);
+});
+
+test("connectionMini shows a paused connection", () => {
+  const [gl] = fixtures.state.connections;
+  expect(connectionMini({ ...gl!, paused_reason: "write-token" }, now)).toMatchObject({
+    sub: "Posting paused: posting with the write token failed",
+    ok: false,
+    status: { label: "Paused", tone: "orange" },
+  });
+  expect(connectionMini(gl!, now).status).toEqual({ label: "OK", tone: "green" });
 });

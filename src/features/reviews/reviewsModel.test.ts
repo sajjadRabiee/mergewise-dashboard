@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { detailModel, latestReviewIds, listItem, nextBefore, undoErrorText, undoResultText } from "./reviewsModel";
+import { approveErrorView, detailModel, latestReviewIds, listItem, nextBefore, undoErrorText, undoResultText } from "./reviewsModel";
 import { ApiError } from "../../api/client";
 import { build, fixtures } from "../../test/fixtures";
 
@@ -148,6 +148,21 @@ describe("review changes in the detail", () => {
   test("latestReviewIds keeps the newest review per ref", () => {
     const ids = latestReviewIds([build.review({ id: 40 }), build.review({ id: 41 }), build.review({ id: 39 })]);
     expect(ids.get(build.review().members[0]!.ref)).toBe(41);
+  });
+});
+
+describe("approve errors", () => {
+  test("head-moved says to review again and offers Review changes", () => {
+    expect(approveErrorView(new ApiError(409, "head-moved", "the head moved since the review (88aa0f31 -> 9f2c1ab0); review it first"))).toEqual({
+      text: "New commits since this review; review again before approving.",
+      offerReviewChanges: true,
+    });
+  });
+  test("other errors show the service's message", () => {
+    expect(approveErrorView(new ApiError(409, "conflict", "the latest review posted a blocker"))).toEqual({
+      text: "the latest review posted a blocker",
+      offerReviewChanges: false,
+    });
   });
 });
 

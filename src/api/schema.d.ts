@@ -471,6 +471,11 @@ export interface components {
             last_ok_at: string | null;
             /** @description The last poll error for this connection (`token-expired`, `host-error 502`, ...), cleared by a good poll. */
             last_error: string | null;
+            /**
+             * @description Why this connection starts no new reviews (`write-token`, `write-keychain`): posting failed with its write
+             *     token. Cleared when its write token is updated, or by resume.
+             */
+            paused_reason: string | null;
         };
         ConnectionSummary: {
             id: components["schemas"]["ConnectionIdValue"];
@@ -486,8 +491,14 @@ export interface components {
             /** Format: date-time */
             last_ok_at: string | null;
             last_error: string | null;
+            paused_reason: string | null;
         };
         ConnectionCreate: {
+            /**
+             * @description Optional. Choose the id up front, e.g. to set MERGEWISE_TOKEN_<ID>_READ/WRITE before adding on a machine
+             *     without a usable keyring. Without it the service assigns the next free id (a failed add never uses one up).
+             */
+            id?: components["schemas"]["ConnectionIdValue"];
             host_kind: components["schemas"]["HostKind"];
             /** Format: uri */
             base_url: string;
@@ -906,7 +917,8 @@ export interface operations {
                      *           "read_only": true,
                      *           "verified": true,
                      *           "last_ok_at": "2026-11-30T10:00:02Z",
-                     *           "last_error": null
+                     *           "last_error": null,
+                     *           "paused_reason": null
                      *         },
                      *         {
                      *           "id": "gh-2",
@@ -919,7 +931,8 @@ export interface operations {
                      *           "read_only": null,
                      *           "verified": false,
                      *           "last_ok_at": "2026-11-30T10:00:03Z",
-                     *           "last_error": null
+                     *           "last_error": null,
+                     *           "paused_reason": null
                      *         }
                      *       ],
                      *       "queue": [
@@ -1129,7 +1142,8 @@ export interface operations {
                      *         ],
                      *         "created_at": "2026-11-01T12:00:00Z",
                      *         "last_ok_at": "2026-11-30T10:00:02Z",
-                     *         "last_error": null
+                     *         "last_error": null,
+                     *         "paused_reason": null
                      *       }
                      *     ]
                      */
@@ -1188,14 +1202,35 @@ export interface operations {
                      *       "scopes": [],
                      *       "created_at": "2026-11-30T10:02:00Z",
                      *       "last_ok_at": "2026-11-30T10:02:00Z",
-                     *       "last_error": null
+                     *       "last_error": null,
+                     *       "paused_reason": null
                      *     }
                      */
                     "application/json": components["schemas"]["Connection"];
                 };
             };
             401: components["responses"]["Unauthorized"];
-            422: components["responses"]["Unprocessable"];
+            /**
+             * @description Refused: the host rejected a token (`token-rejected`), the read token can write (`read-token-can-write`),
+             *     or there is no usable keyring and no environment fallback (`keyring-unavailable`: the message names the
+             *     MERGEWISE_TOKEN_<ID>_READ/WRITE variables to set in the service environment; the same add then succeeds).
+             */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "keyring-unavailable",
+                     *         "message": "no usable keyring: set MERGEWISE_TOKEN_GL_1_READ (and MERGEWISE_TOKEN_GL_1_WRITE) in the service environment, then add the connection again with id gl-1"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
         };
     };
     deleteConnection: {
@@ -1273,7 +1308,8 @@ export interface operations {
                      *       ],
                      *       "created_at": "2026-11-01T12:00:00Z",
                      *       "last_ok_at": "2026-11-30T10:00:02Z",
-                     *       "last_error": null
+                     *       "last_error": null,
+                     *       "paused_reason": null
                      *     }
                      */
                     "application/json": components["schemas"]["Connection"];
@@ -1503,7 +1539,23 @@ export interface operations {
             };
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
+            /** @description The latest review is not done, it posted a blocker or major, the head moved since it (`head-moved`), or no write token. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "head-moved",
+                     *         "message": "the head moved since the review (88aa0f31 -> 9f2c1ab0); review it first"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             502: components["responses"]["HostError"];
         };
     };

@@ -34,7 +34,8 @@
         "read_only": true,
         "verified": true,
         "last_ok_at": "2026-11-30T10:00:02Z",
-        "last_error": null
+        "last_error": null,
+        "paused_reason": null
       },
       {
         "id": "gh-2",
@@ -47,7 +48,8 @@
         "read_only": null,
         "verified": false,
         "last_ok_at": "2026-11-30T10:00:03Z",
-        "last_error": null
+        "last_error": null,
+        "paused_reason": null
       }
     ],
     "queue": [
@@ -198,7 +200,8 @@
       ],
       "created_at": "2026-11-01T12:00:00Z",
       "last_ok_at": "2026-11-30T10:00:02Z",
-      "last_error": null
+      "last_error": null,
+      "paused_reason": null
     }
   ],
   "createConnection": {
@@ -217,7 +220,8 @@
     "scopes": [],
     "created_at": "2026-11-30T10:02:00Z",
     "last_ok_at": "2026-11-30T10:02:00Z",
-    "last_error": null
+    "last_error": null,
+    "paused_reason": null
   },
   "updateConnection": {
     "id": "gl-1",
@@ -240,7 +244,8 @@
     ],
     "created_at": "2026-11-01T12:00:00Z",
     "last_ok_at": "2026-11-30T10:00:02Z",
-    "last_error": null
+    "last_error": null,
+    "paused_reason": null
   },
   "testConnection": {
     "ok": true,

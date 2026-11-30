@@ -36,6 +36,27 @@ describe("add connection", () => {
     expect("write_token" in body).toBe(false);
   });
 
+  test("an advanced connection id is sent only when given", () => {
+    let s = toTokens(addReducer(initAdd(), { type: "setField", field: "id", value: " gh-work " }));
+    s = addReducer(s, { type: "setField", field: "readToken", value: "tok" });
+    if (s.step !== "tokens") throw new Error("expected tokens step");
+    expect(createBody(s).id).toBe("gh-work");
+    const plain = addReducer(toTokens(initAdd()), { type: "setField", field: "readToken", value: "tok" });
+    if (plain.step !== "tokens") throw new Error("expected tokens step");
+    expect("id" in createBody(plain)).toBe(false);
+    expect(initAdd()).toMatchObject({ id: "" });
+  });
+
+  test("keyring-unavailable shows the service's message verbatim and offers to copy it", () => {
+    let s = addReducer(toTokens(initAdd()), { type: "submit" });
+    const message =
+      "no usable keyring: set MERGEWISE_TOKEN_GL_1_READ (and MERGEWISE_TOKEN_GL_1_WRITE) in the service environment, then add the connection again with id gl-1";
+    s = addReducer(s, { type: "failed", error: new ApiError(422, "keyring-unavailable", message) });
+    expect(s).toMatchObject({ step: "tokens", error: message, copyable: true });
+    s = addReducer(s, { type: "failed", error: new ApiError(422, "read-token-can-write", "x") });
+    expect(s).toMatchObject({ copyable: false });
+  });
+
   test("created clears tokens", () => {
     let s = toTokens(initAdd());
     s = addReducer(s, { type: "setField", field: "readToken", value: "github_pat_example_read" });

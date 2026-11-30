@@ -178,7 +178,7 @@ export function OverviewView() {
                     <div className="font-semibold">{m.label}</div>
                     <div className="text-[13px] text-ink-2">{m.sub}</div>
                   </div>
-                  <Status badge={m.ok ? { label: "OK", tone: "green" } : { label: "Error", tone: "red" }} />
+                  <Status badge={m.status} />
                 </div>
               );
             })}

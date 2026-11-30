@@ -171,3 +171,11 @@ export function nextBefore(pages: ReviewRow[][], limit = PAGE_SIZE): number | nu
   if (!last || last.length < limit) return null;
   return last[last.length - 1]!.id;
 }
+
+/** What a failed approve tells the person. head-moved means new commits since the review: review them first. */
+export function approveErrorView(e: Error): { text: string; offerReviewChanges: boolean } {
+  if (e instanceof ApiError && e.code === "head-moved") {
+    return { text: "New commits since this review; review again before approving.", offerReviewChanges: true };
+  }
+  return { text: e.message, offerReviewChanges: false };
+}

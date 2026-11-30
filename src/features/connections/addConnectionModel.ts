@@ -2,8 +2,22 @@ import type { ApiError } from "../../api/client";
 import type { Connection, ConnectionCreate, HostKind } from "../../api/types";
 import { errorText, hostName } from "./connectionsModel";
 
-type HostFields = { host: HostKind; baseUrl: string; label: string; touched: { baseUrl: boolean; label: boolean } };
-type TokenFields = { readToken: string; writeToken: string; error: string | null; submitting: boolean };
+type HostFields = {
+  host: HostKind;
+  baseUrl: string;
+  label: string;
+  /** Advanced: a connection id of the person's choosing; empty lets the service pick one. */
+  id: string;
+  touched: { baseUrl: boolean; label: boolean };
+};
+type TokenFields = {
+  readToken: string;
+  writeToken: string;
+  error: string | null;
+  /** The error is instructions worth copying (keyring-unavailable names the variables to export). */
+  copyable: boolean;
+  submitting: boolean;
+};
 
 export type AddState =
   | ({ step: "host" } & HostFields)
@@ -12,7 +26,7 @@ export type AddState =
 
 export type AddAction =
   | { type: "setHost"; host: HostKind }
-  | { type: "setField"; field: "baseUrl" | "label" | "readToken" | "writeToken"; value: string }
+  | { type: "setField"; field: "baseUrl" | "label" | "id" | "readToken" | "writeToken"; value: string }
   | { type: "next" }
   | { type: "back" }
   | { type: "submit" }
@@ -25,10 +39,10 @@ const DEFAULTS: Record<HostKind, { baseUrl: string; label: string }> = {
 };
 
 export function initAdd(): AddState {
-  return { step: "host", host: "github", ...DEFAULTS.github, touched: { baseUrl: false, label: false } };
+  return { step: "host", host: "github", ...DEFAULTS.github, id: "", touched: { baseUrl: false, label: false } };
 }
 
-const hostFields = (s: HostFields): HostFields => ({ host: s.host, baseUrl: s.baseUrl, label: s.label, touched: s.touched });
+const hostFields = (s: HostFields): HostFields => ({ host: s.host, baseUrl: s.baseUrl, label: s.label, id: s.id, touched: s.touched });
 
 export function addError(e: ApiError, host: string): string {
   return e.code === "read-token-can-write" || e.code === "token-expired" ? errorText(e.code, host) : e.message;
@@ -50,10 +64,11 @@ export function addReducer(s: AddState, a: AddAction): AddState {
       if (a.field === "baseUrl" || a.field === "label") {
         return { ...s, [a.field]: a.value, touched: { ...s.touched, [a.field]: true } };
       }
+      if (a.field === "id") return { ...s, id: a.value };
       return s.step === "tokens" ? { ...s, [a.field]: a.value, error: null } : s;
     case "next":
       return s.step === "host"
-        ? { step: "tokens", ...hostFields(s), readToken: "", writeToken: "", error: null, submitting: false }
+        ? { step: "tokens", ...hostFields(s), readToken: "", writeToken: "", error: null, copyable: false, submitting: false }
         : s;
     case "back":
       return s.step === "tokens" ? { step: "host", ...hostFields(s) } : s;
@@ -62,7 +77,9 @@ export function addReducer(s: AddState, a: AddAction): AddState {
     case "created":
       return { step: "repos", connection: a.connection };
     case "failed":
-      return s.step === "tokens" ? { ...s, submitting: false, error: addError(a.error, hostName(s.host)) } : s;
+      return s.step === "tokens"
+        ? { ...s, submitting: false, error: addError(a.error, hostName(s.host)), copyable: a.error.code === "keyring-unavailable" }
+        : s;
   }
 }
 
@@ -74,6 +91,7 @@ export function createBody(s: Extract<AddState, { step: "tokens" }>): Connection
     read_token: s.readToken.trim(),
   };
   if (s.writeToken.trim()) body.write_token = s.writeToken.trim();
+  if (s.id.trim()) body.id = s.id.trim();
   return body;
 }
 

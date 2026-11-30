@@ -1,4 +1,4 @@
-import { useReducer, type FormEvent } from "react";
+import { useReducer, useState, type FormEvent } from "react";
 import { ApiError } from "../../api/client";
 import { Button, LinkButton } from "../../ui/Button";
 import { Field, Input } from "../../ui/Field";
@@ -106,6 +106,23 @@ export function AddConnection({ onDone }: { onDone: () => void }) {
                     />
                   </Field>
                 </div>
+                <details className="text-sm" open={Boolean(s.id)}>
+                  <summary className="cursor-pointer text-ink-2">Advanced: connection id</summary>
+                  <div className="mt-3 max-w-[360px]">
+                    <Field
+                      label="Connection id"
+                      help="Lowercase letters, digits and dashes, up to 32 characters. Leave empty and mergewise picks one."
+                    >
+                      <Input
+                        mono
+                        value={s.id}
+                        pattern="[a-z0-9][a-z0-9\-]{0,31}"
+                        placeholder="gl-1"
+                        onChange={(e) => dispatch({ type: "setField", field: "id", value: e.target.value })}
+                      />
+                    </Field>
+                  </div>
+                </details>
               </>
             )}
             {s.step === "tokens" && (
@@ -151,7 +168,13 @@ export function AddConnection({ onDone }: { onDone: () => void }) {
                 </Field>
                 {s.error && (
                   <Note tone="red" role="alert">
-                    <b>Not added.</b> {s.error}
+                    <b>Not added.</b>{" "}
+                    {s.copyable ? <code className="whitespace-pre-wrap break-words">{s.error}</code> : s.error}
+                    {s.copyable && (
+                      <span className="mt-2 block">
+                        <CopyButton text={s.error} />
+                      </span>
+                    )}
                   </Note>
                 )}
               </>
@@ -174,5 +197,22 @@ export function AddConnection({ onDone }: { onDone: () => void }) {
         </form>
       )}
     </Panel>
+  );
+}
+
+function CopyButton({ text }: { text: string }) {
+  const [copied, setCopied] = useState(false);
+  return (
+    <Button
+      size="sm"
+      onClick={() =>
+        void navigator.clipboard?.writeText(text).then(
+          () => setCopied(true),
+          () => setCopied(false),
+        )
+      }
+    >
+      {copied ? "Copied" : "Copy"}
+    </Button>
   );
 }
