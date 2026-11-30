@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState } from "react";
+import { LoadError } from "../../app/LoadError";
 import { Button } from "../../ui/Button";
 import { HostBadge } from "../../ui/HostBadge";
 import { Note } from "../../ui/Note";
@@ -17,9 +18,7 @@ export function ReviewDetailPanel({ id, now, timeoutS, ctx }: { id: number; now:
   if (q.isError)
     return (
       <Panel className="p-6">
-        <Note tone="red" role="alert">
-          {q.error.message}
-        </Note>
+        <LoadError error={q.error} />
       </Panel>
     );
   return <Detail key={id} m={detailModel(q.data, now, timeoutS, ctx)} />;

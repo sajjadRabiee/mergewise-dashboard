@@ -3,13 +3,22 @@ import type { State } from "../api/types";
 import { useNow } from "../lib/useNow";
 import { Button } from "../ui/Button";
 import { Status } from "../ui/Status";
-import { liveBadge, serviceCard } from "./shellModel";
+import { useApi } from "../api/ApiProvider";
+import { connectionBanner, liveBadge, serviceCard } from "./shellModel";
 import { useServiceActions } from "./useService";
 
-export function ServiceCard({ state, live }: { state: State | undefined; live: StreamStatus }) {
+export function ServiceCard({ state, live, error }: { state: State | undefined; live: StreamStatus; error?: unknown }) {
   const now = useNow();
   const { checkNow, pause, resume } = useServiceActions();
-  if (!state) return <div className="svc-card text-[13px] text-ink-3">Loading</div>;
+  const { auth } = useApi();
+  const failed = checkNow.error ?? pause.error ?? resume.error;
+  if (!state) {
+    return (
+      <div className="mt-auto rounded-panel bg-surface px-3 py-3.5 text-[13px] shadow-[inset_0_0_0_1px_var(--rule)] max-[760px]:m-0 max-[760px]:ml-auto max-[760px]:px-2.5 max-[760px]:py-1.5">
+        {error ? <span className="font-semibold text-st-red">Status unavailable</span> : <span className="text-ink-3">Loading</span>}
+      </div>
+    );
+  }
   const card = serviceCard(state, now);
   const stream = liveBadge(live);
   const paused = card.mode === "paused";
@@ -40,6 +49,11 @@ export function ServiceCard({ state, live }: { state: State | undefined; live: S
           </>
         )}
       </div>
+      {failed && (
+        <p role="alert" className="text-xs text-st-red max-[760px]:hidden">
+          {connectionBanner(failed, auth.baseUrl)}
+        </p>
+      )}
     </div>
   );
 }

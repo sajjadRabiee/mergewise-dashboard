@@ -1,6 +1,6 @@
 import { useNow } from "../../lib/useNow";
 import { Button } from "../../ui/Button";
-import { Note } from "../../ui/Note";
+import { LoadError } from "../../app/LoadError";
 import { PageHead, Panel } from "../../ui/Panel";
 import { lessonItems, splitCode } from "./lessonsModel";
 import { useLessons } from "./useLessons";
@@ -15,11 +15,7 @@ export function LessonsView() {
         title="Lessons"
         intro="Rules the reviewer learned from replies to its comments. Undo one and the reviewer stops applying it."
       />
-      {lessons.isError && (
-        <Note tone="red" role="alert">
-          {lessons.error.message}
-        </Note>
-      )}
+      {lessons.isError && <LoadError error={lessons.error} />}
       {lessons.isSuccess && items.length === 0 && (
         <Panel className="px-[18px] py-6 text-ink-2">
           No lessons yet. mergewise learns when authors reply to its comments.

@@ -2,7 +2,7 @@ import { hrefFor } from "../../lib/route";
 import { useHashRoute } from "../../lib/useHashRoute";
 import { useNow } from "../../lib/useNow";
 import { LinkButton } from "../../ui/Button";
-import { Note } from "../../ui/Note";
+import { LoadError } from "../../app/LoadError";
 import { PageHead, Panel } from "../../ui/Panel";
 import { AddConnection } from "./AddConnection";
 import { ConnectionCard } from "./ConnectionCard";
@@ -31,11 +31,7 @@ export function ConnectionsView() {
           }}
         />
       )}
-      {q.isError && (
-        <Note tone="red" role="alert">
-          {q.error.message}
-        </Note>
-      )}
+      {q.isError && <LoadError error={q.error} />}
       {q.isSuccess && q.data.length === 0 && !route.add && (
         <Panel className="px-[18px] py-6 text-ink-2">
           No connections yet. Add a GitHub or GitLab token so mergewise can find the reviews you are asked for.

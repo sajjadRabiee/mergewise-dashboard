@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { useApi } from "../../api/ApiProvider";
 import type { SettingsUpdate } from "../../api/types";
+import { LoadError } from "../../app/LoadError";
 import { useServiceActions, useServiceState } from "../../app/useService";
 import type { ThemeChoice } from "../../lib/theme";
 import { Button } from "../../ui/Button";
@@ -39,7 +40,9 @@ export function SettingsView() {
 function Timing() {
   const { settings, save } = useSettings();
   const [draft, setDraft] = useState<SettingsUpdate | null>(null);
-  if (!settings.data) return <Panel className="p-[18px] text-ink-2">{settings.error?.message ?? "Loading settings"}</Panel>;
+  if (!settings.data) {
+    return settings.error ? <LoadError error={settings.error} /> : <Panel className="p-[18px] text-ink-2">Loading settings</Panel>;
+  }
   const saved = settings.data;
   const value = draft ?? { tick_s: saved.tick_s, settle_s: saved.settle_s };
   const f = timingForm(saved, value);
@@ -110,7 +113,7 @@ function Service() {
         </div>
       </Row>
       <Row label="Service version">
-        <span className="text-ink-2">{health.data ? uptime(health.data) : (health.error?.message ?? "Loading")}</span>
+        <span className="text-ink-2">{health.data ? uptime(health.data) : health.error ? "Unavailable" : "Loading"}</span>
       </Row>
     </Panel>
   );

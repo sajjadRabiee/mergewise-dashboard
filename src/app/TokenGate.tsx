@@ -34,7 +34,7 @@ export function TokenGate({
       setError(
         err instanceof ApiError && err.status === 401
           ? UNAUTHORIZED_MESSAGE
-          : (connectionBanner(err, auth.baseUrl) ?? (err instanceof Error ? err.message : String(err))),
+          : connectionBanner(err, auth.baseUrl),
       );
     } finally {
       setBusy(false);

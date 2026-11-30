@@ -8,14 +8,13 @@ import type { View } from "../lib/route";
 import { useHashRoute } from "../lib/useHashRoute";
 import { useShortcuts } from "../lib/useShortcuts";
 import { useTheme } from "../lib/theme";
-import { Note } from "../ui/Note";
 import { ConnectionsView } from "../features/connections/ConnectionsView";
 import { LessonsView } from "../features/lessons/LessonsView";
 import { OverviewView } from "../features/overview/OverviewView";
 import { QueueView } from "../features/queue/QueueView";
 import { ReviewsView } from "../features/reviews/ReviewsView";
 import { SettingsView } from "../features/settings/SettingsView";
-import { authReducer, connectionBanner } from "./shellModel";
+import { authReducer } from "./shellModel";
 import { ShortcutsDialog } from "./ShortcutsDialog";
 import { Sidebar } from "./Sidebar";
 import { TokenGate } from "./TokenGate";
@@ -98,19 +97,11 @@ function Shell() {
     }, []),
     useCallback(() => setHelp(true), []),
   );
-  const banner = connectionBanner(state.error, auth.baseUrl);
   const Current = VIEWS[route.view];
   return (
     <div className="grid min-h-screen grid-cols-[232px_minmax(0,1fr)] max-[760px]:grid-cols-[minmax(0,1fr)]">
-      <Sidebar view={route.view} state={state.data} live={live} />
+      <Sidebar view={route.view} state={state.data} live={live} error={state.error} />
       <main className="w-full max-w-[1180px] px-[clamp(16px,4vw,48px)] pt-7 pb-16 max-[760px]:px-4 max-[760px]:pt-5">
-        {banner && (
-          <div className="mb-4">
-            <Note tone="red" role="alert">
-              {banner}
-            </Note>
-          </div>
-        )}
         <ViewBoundary key={route.view}>
           <Current />
         </ViewBoundary>

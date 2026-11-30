@@ -13,7 +13,7 @@ const LABELS: Record<View, string> = {
   settings: "Settings",
 };
 
-export function Sidebar({ view, state, live }: { view: View; state: State | undefined; live: StreamStatus }) {
+export function Sidebar({ view, state, live, error }: { view: View; state: State | undefined; live: StreamStatus; error?: unknown }) {
   const c = state ? navCounts(state) : null;
   const count: Partial<Record<View, string>> = c
     ? {
@@ -47,7 +47,7 @@ export function Sidebar({ view, state, live }: { view: View; state: State | unde
           </a>
         ))}
       </nav>
-      <ServiceCard state={state} live={live} />
+      <ServiceCard state={state} live={live} error={error} />
       <div className="pl-2 text-xs text-ink-3 max-[760px]:hidden">
         Press <kbd className="kbd">?</kbd> for shortcuts
       </div>

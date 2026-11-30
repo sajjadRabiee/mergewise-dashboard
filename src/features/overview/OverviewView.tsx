@@ -1,3 +1,4 @@
+import { LoadError } from "../../app/LoadError";
 import { useServiceActions, useServiceState } from "../../app/useService";
 import { hrefFor } from "../../lib/route";
 import { formatDuration } from "../../lib/time";
@@ -13,10 +14,17 @@ import { connectionMini, latestReviews, nowPanel, rail, runLine, todayCounts } f
 import { SettleRail } from "./SettleRail";
 
 export function OverviewView() {
-  const { data: state, isPending } = useServiceState();
+  const { data: state, error } = useServiceState();
   const now = useNow();
   const { resume } = useServiceActions();
-  if (isPending || !state) return <PageHead title="Overview" intro="Loading" />;
+  if (!state) {
+    return (
+      <section aria-labelledby="h-overview">
+        <PageHead title="Overview" intro={error ? undefined : "Loading"} />
+        {error && <LoadError error={error} />}
+      </section>
+    );
+  }
 
   const p = nowPanel(state, now);
   const counts = todayCounts(state);
@@ -28,6 +36,11 @@ export function OverviewView() {
         intro={`Reviews the merge and pull requests you are asked to review, on ${n} connection${n === 1 ? "" : "s"}.`}
       />
 
+      {error && (
+        <div className="mb-[18px]">
+          <LoadError error={error} />
+        </div>
+      )}
       <Panel>
         <div className="grid gap-4 px-6 pt-[22px] pb-5 max-[760px]:px-4">
           {p.kind === "running" && (

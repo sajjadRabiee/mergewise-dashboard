@@ -35,15 +35,26 @@ describe("shell model", () => {
     expect(serviceCard(s, now).sub).toBe("No new checks.");
   });
 
-  test("connectionBanner", () => {
+  test("connectionBanner says what failed", () => {
+    const at = "http://127.0.0.1:8766";
     expect(connectionBanner(null, "")).toBeNull();
-    expect(connectionBanner(new ApiError(0, "network", "Failed to fetch"), "http://127.0.0.1:8766")).toBe(
-      "Can't reach the service at http://127.0.0.1:8766. Start it with mergewise serve.",
+    expect(connectionBanner(new ApiError(0, "network", "Failed to fetch"), at)).toBe(
+      "Can't reach the mergewise service at http://127.0.0.1:8766. It isn't running, the address is wrong, or the browser blocked the request.",
     );
-    expect(connectionBanner(new ApiError(0, "network", "x"), "")).toBe(
-      "Can't reach the service at this address. Start it with mergewise serve.",
+    expect(connectionBanner(new ApiError(502, "unreachable", "No answer from the service (502)."), "")).toBe(
+      "No answer from the mergewise service at this address (502). It isn't running, or the address is wrong.",
     );
-    expect(connectionBanner(new ApiError(500, "http-500", "boom"), "")).toBeNull();
+    expect(connectionBanner(new ApiError(500, "internal", "database is locked"), at)).toBe(
+      "The mergewise service at http://127.0.0.1:8766 failed (500): database is locked",
+    );
+    expect(connectionBanner(new ApiError(500, "http-500", "The service answered 500."), at)).toBe(
+      "The mergewise service at http://127.0.0.1:8766 failed (500).",
+    );
+    expect(connectionBanner(new ApiError(403, "bad-host", "requests must address 127.0.0.1 or localhost"), at)).toBe(
+      "The mergewise service at http://127.0.0.1:8766 refused the request (403): requests must address 127.0.0.1 or localhost",
+    );
+    expect(connectionBanner(new Error("boom"), at)).toBe("boom");
+    expect(connectionBanner(new ApiError(0, "network", "x"), at)).not.toContain("mergewise serve");
   });
 
   test("authReducer", () => {

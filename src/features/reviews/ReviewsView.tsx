@@ -1,3 +1,4 @@
+import { LoadError } from "../../app/LoadError";
 import { useServiceState } from "../../app/useService";
 import { hrefFor } from "../../lib/route";
 import { useHashRoute } from "../../lib/useHashRoute";
@@ -23,7 +24,14 @@ export function ReviewsView() {
   return (
     <section aria-labelledby="h-reviews">
       <PageHead title="Reviews" intro="Every review, newest first. Open one to see what it posted and what the author did with it." />
-      {list.isSuccess && rows.length === 0 ? (
+      {list.isError && (
+        <div className="mb-[18px]">
+          <LoadError error={list.error} />
+        </div>
+      )}
+      {list.isPending ? (
+        <p className="text-ink-2">Loading</p>
+      ) : list.isError && rows.length === 0 ? null : rows.length === 0 ? (
         <Panel className="px-[18px] py-6 text-ink-2">No reviews yet. They appear here once a change request settles.</Panel>
       ) : (
         <div className="grid grid-cols-[minmax(280px,380px)_minmax(0,1fr)] items-start gap-[18px] max-[980px]:grid-cols-[minmax(0,1fr)]">

@@ -26,9 +26,19 @@ export function serviceCard(s: State, now: Date): { mode: "watching" | "paused";
   return { mode: "watching", line: "Watching", sub };
 }
 
+/** What failed, in words a person can act on. Null when there is no error. */
 export function connectionBanner(err: unknown, baseUrl: string): string | null {
-  if (!(err instanceof ApiError) || err.code !== "network") return null;
-  return `Can't reach the service at ${baseUrl || "this address"}. Start it with mergewise serve.`;
+  if (!err) return null;
+  if (!(err instanceof ApiError)) return err instanceof Error ? err.message : String(err);
+  const at = `the mergewise service at ${baseUrl || "this address"}`;
+  if (err.code === "network") {
+    return `Can't reach ${at}. It isn't running, the address is wrong, or the browser blocked the request.`;
+  }
+  if (err.code === "unreachable") return `No answer from ${at} (${err.status}). It isn't running, or the address is wrong.`;
+  const own = !err.code.startsWith("http-"); // the service's own {error: {code, message}}
+  const The = at[0]!.toUpperCase() + at.slice(1);
+  if (err.status >= 500) return `${The} failed (${err.status})${own ? `: ${err.message}` : "."}`;
+  return `${The} refused the request (${err.status})${own ? `: ${err.message}` : "."}`;
 }
 
 export const UNAUTHORIZED_MESSAGE = "The service answered 401: the token is wrong. Paste it again from the api-token file.";

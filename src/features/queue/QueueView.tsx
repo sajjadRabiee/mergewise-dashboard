@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { LoadError } from "../../app/LoadError";
 import { useServiceActions, useServiceState } from "../../app/useService";
 import { hrefFor } from "../../lib/route";
 import { formatClock, formatDuration } from "../../lib/time";
@@ -15,7 +16,7 @@ import { FILTERS, queueRows, type QueueFilter, type QueueRow } from "./queueMode
 import { useQueueActions } from "./useQueue";
 
 export function QueueView() {
-  const { data: state } = useServiceState();
+  const { data: state, error } = useServiceState();
   const now = useNow();
   const [filter, setFilter] = useState<QueueFilter>("all");
   const { checkNow } = useServiceActions();
@@ -30,7 +31,17 @@ export function QueueView() {
           Check now
         </Button>
       </PageHead>
-      {state && <QueueTable state={state} now={now} filter={filter} setFilter={setFilter} />}
+      {(error || checkNow.error) && (
+        <div className="mb-[18px] grid gap-2">
+          {error && <LoadError error={error} />}
+          {checkNow.error && <LoadError error={checkNow.error} />}
+        </div>
+      )}
+      {state ? (
+        <QueueTable state={state} now={now} filter={filter} setFilter={setFilter} />
+      ) : (
+        !error && <p className="text-ink-2">Loading</p>
+      )}
     </section>
   );
 }
