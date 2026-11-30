@@ -6,7 +6,8 @@ import { keys } from "./keys";
 import { runEventStream, type SseEvent, type StreamStatus } from "./sse";
 
 export function invalidateFor(qc: QueryClient, e: SseEvent): void {
-  const inv = (queryKey: readonly unknown[]) => void qc.invalidateQueries({ queryKey: [...queryKey] });
+  // cancelRefetch: false lets a burst of events share the fetch already in flight instead of restarting it.
+  const inv = (queryKey: readonly unknown[]) => void qc.invalidateQueries({ queryKey: [...queryKey] }, { cancelRefetch: false });
   switch (e.event) {
     case "state-changed":
       inv(keys.state);

@@ -17,9 +17,10 @@ export function SettleRail({ rail, settleText }: { rail: Rail; settleText: strin
             style={{ left: `${c.pct}%` }}
           >
             <span
-              className={`absolute top-[30px] left-1/2 -translate-x-1/2 whitespace-nowrap text-xs tabular-nums ${c.next ? "font-[650] text-ink" : "text-ink-3"}`}
+              className={`absolute top-[30px] whitespace-nowrap text-xs tabular-nums ${c.pct > 88 ? "right-0" : "left-1/2 -translate-x-1/2"} ${c.next ? "font-[650] text-ink" : "text-ink-3"}`}
             >
-              {c.next ? `next check ${c.at}` : c.at}
+              {c.next && <span className="max-[760px]:hidden">next check </span>}
+              {c.at}
             </span>
           </div>
         ))}

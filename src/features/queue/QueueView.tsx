@@ -122,6 +122,7 @@ function Row({ row: r, actions }: { row: QueueRow; actions: ReturnType<typeof us
       </td>
       <td className={cell}>
         <Status badge={asked ? { label: "Review now asked", tone: "blue" } : r.badge} />
+        {r.settle.text && <span className="ml-2 text-[12.5px] text-ink-3 min-[761px]:hidden">{r.settle.text}</span>}
       </td>
       <td className={`${cell} max-[760px]:hidden`}>
         {r.settle.pct !== null && r.badge.label === "Settling" ? (
