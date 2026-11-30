@@ -1,5 +1,5 @@
 import { describe, expect, test } from "vitest";
-import { authReducer, connectionBanner, navCounts, serviceCard } from "./shellModel";
+import { authReducer, connectionBanner, liveBadge, navCounts, serviceCard } from "./shellModel";
 import { ApiError } from "../api/client";
 import { fixtures } from "../test/fixtures";
 
@@ -55,4 +55,16 @@ describe("shell model", () => {
     });
     expect(authReducer({ auth, message: null }, { type: "forget" })).toEqual({ auth: null, message: null });
   });
+});
+
+test("liveBadge", () => {
+  expect(liveBadge("open")).toEqual({
+    badge: { label: "Live", tone: "green" },
+    title: "Updates arrive as they happen.",
+  });
+  expect(liveBadge("down")).toEqual({
+    badge: { label: "Polling", tone: "grey", hollow: true },
+    title: "No live connection to the service. Refreshing every 60 s and reconnecting.",
+  });
+  expect(liveBadge("connecting").badge.label).toBe("Polling");
 });

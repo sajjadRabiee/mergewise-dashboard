@@ -90,7 +90,7 @@ function Shell() {
   const route = useHashRoute();
   const [help, setHelp] = useState(false);
   const state = useServiceState();
-  useEvents(auth, onUnauthorized);
+  const live = useEvents(auth, onUnauthorized);
   useShortcuts(
     useCallback((v: View) => {
       location.hash = v;
@@ -101,7 +101,7 @@ function Shell() {
   const Current = VIEWS[route.view];
   return (
     <div className="grid min-h-screen grid-cols-[232px_minmax(0,1fr)] max-[760px]:grid-cols-[minmax(0,1fr)]">
-      <Sidebar view={route.view} state={state.data} />
+      <Sidebar view={route.view} state={state.data} live={live} />
       <main className="w-full max-w-[1180px] px-[clamp(16px,4vw,48px)] pt-7 pb-16 max-[760px]:px-4 max-[760px]:pt-5">
         {banner && (
           <div className="mb-4">

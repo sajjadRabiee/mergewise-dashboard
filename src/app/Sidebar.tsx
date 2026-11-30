@@ -1,3 +1,4 @@
+import type { StreamStatus } from "../api/sse";
 import type { State } from "../api/types";
 import { hrefFor, type View } from "../lib/route";
 import { navCounts } from "./shellModel";
@@ -12,7 +13,7 @@ const LABELS: Record<View, string> = {
   settings: "Settings",
 };
 
-export function Sidebar({ view, state }: { view: View; state: State | undefined }) {
+export function Sidebar({ view, state, live }: { view: View; state: State | undefined; live: StreamStatus }) {
   const c = state ? navCounts(state) : null;
   const count: Partial<Record<View, string>> = c
     ? {
@@ -46,7 +47,7 @@ export function Sidebar({ view, state }: { view: View; state: State | undefined 
           </a>
         ))}
       </nav>
-      <ServiceCard state={state} />
+      <ServiceCard state={state} live={live} />
       <div className="pl-2 text-xs text-ink-3 max-[760px]:hidden">
         Press <kbd className="kbd">?</kbd> for shortcuts
       </div>

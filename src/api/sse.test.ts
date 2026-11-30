@@ -62,6 +62,22 @@ describe("runEventStream", () => {
     expect(f.calls[0]!.headers.get("Authorization")).toBe("Bearer t");
   });
 
+  test("status goes open while the stream is read, down when it closes", async () => {
+    const ctrl = new AbortController();
+    const statuses: string[] = [];
+    await runEventStream({
+      url: "http://x/api/v1/events",
+      token: "t",
+      fetchImpl: fakeFetch(stream("event: tick\ndata: {}\n\n")).impl,
+      signal: ctrl.signal,
+      onEvent: () => {},
+      onStatus: (s) => statuses.push(s),
+      onUnauthorized: () => {},
+      sleep: async () => ctrl.abort(),
+    });
+    expect(statuses).toEqual(["connecting", "open", "down"]);
+  });
+
   test("401 stops and reports", async () => {
     const f = fakeFetch(json(401, { error: { code: "unauthorized", message: "no" } }));
     let unauthorized = 0;

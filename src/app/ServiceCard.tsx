@@ -1,15 +1,17 @@
+import type { StreamStatus } from "../api/sse";
 import type { State } from "../api/types";
 import { useNow } from "../lib/useNow";
 import { Button } from "../ui/Button";
 import { Status } from "../ui/Status";
-import { serviceCard } from "./shellModel";
+import { liveBadge, serviceCard } from "./shellModel";
 import { useServiceActions } from "./useService";
 
-export function ServiceCard({ state }: { state: State | undefined }) {
+export function ServiceCard({ state, live }: { state: State | undefined; live: StreamStatus }) {
   const now = useNow();
   const { checkNow, pause, resume } = useServiceActions();
   if (!state) return <div className="svc-card text-[13px] text-ink-3">Loading</div>;
   const card = serviceCard(state, now);
+  const stream = liveBadge(live);
   const paused = card.mode === "paused";
   return (
     <div
@@ -18,6 +20,10 @@ export function ServiceCard({ state }: { state: State | undefined }) {
     >
       <Status badge={paused ? { label: "Paused", tone: "orange", hollow: true } : { label: "Watching", tone: "mark" }} />
       <div className="text-[13px] text-ink-2 max-[760px]:hidden">{card.sub}</div>
+      <div title={stream.title} className="max-[760px]:hidden">
+        <Status badge={stream.badge} className="!text-xs !font-medium" />
+        <span className="sr-only"> {stream.title}</span>
+      </div>
       <div className="flex gap-1.5 max-[760px]:hidden">
         {paused ? (
           <Button size="sm" onClick={() => resume.mutate()} disabled={resume.isPending}>

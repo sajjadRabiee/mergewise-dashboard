@@ -1,6 +1,8 @@
 import type { Auth } from "../api/auth";
 import { ApiError } from "../api/client";
 import type { State } from "../api/types";
+import type { StreamStatus } from "../api/sse";
+import type { Badge } from "../lib/status";
 import { formatDuration, secondsUntil } from "../lib/time";
 
 export function navCounts(s: State) {
@@ -43,4 +45,14 @@ export function authReducer(_s: AuthState, ev: AuthEvent): AuthState {
     case "forget":
       return { auth: null, message: null };
   }
+}
+
+/** Whether the event stream is connected ("Live") or the dashboard is falling back to its 60 s refresh. */
+export function liveBadge(status: StreamStatus): { badge: Badge; title: string } {
+  return status === "open"
+    ? { badge: { label: "Live", tone: "green" }, title: "Updates arrive as they happen." }
+    : {
+        badge: { label: "Polling", tone: "grey", hollow: true },
+        title: "No live connection to the service. Refreshing every 60 s and reconnecting.",
+      };
 }
