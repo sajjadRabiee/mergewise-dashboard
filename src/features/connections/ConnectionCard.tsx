@@ -111,21 +111,22 @@ function EditForm({ c, onDone }: { c: Connection; onDone: () => void }) {
   const [readToken, setReadToken] = useState("");
   const [writeToken, setWriteToken] = useState("");
   const [removeWrite, setRemoveWrite] = useState(false);
+  const [error, setError] = useState<string | null>(null);
   const body = editBody(c, { label, readToken, writeToken, removeWrite });
 
   function save(e: FormEvent) {
     e.preventDefault();
     if (!body) return onDone();
-    update.mutate(
+    setError(null);
+    update.run(
       { id: c.id, body },
       {
         onSuccess: onDone,
-        onSettled: () => {
-          setReadToken("");
-          setWriteToken("");
-        },
+        onError: (e) => setError(e.message),
       },
     );
+    setReadToken("");
+    setWriteToken("");
   }
 
   return (
@@ -157,9 +158,9 @@ function EditForm({ c, onDone }: { c: Connection; onDone: () => void }) {
           </label>
         )}
       </div>
-      {update.error && (
+      {error && (
         <Note tone="red" role="alert">
-          {update.error.message}
+          {error}
         </Note>
       )}
       <div className="flex gap-2">

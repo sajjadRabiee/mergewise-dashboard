@@ -47,6 +47,7 @@ function useRepoPages(c: Connection) {
 export function RepoPicker({ connection: c, onSaved }: { connection: Connection; onSaved: () => void }) {
   const { s, setS, loading, error, loadMore } = useRepoPages(c);
   const { update } = useConnectionActions();
+  const [saveError, setSaveError] = useState<string | null>(null);
   const who = c.account ?? "the token";
   return (
     <div className="grid gap-[18px]">
@@ -129,16 +130,19 @@ export function RepoPicker({ connection: c, onSaved }: { connection: Connection;
           </div>
         </div>
       )}
-      {update.error && (
+      {saveError && (
         <Note tone="red" role="alert">
-          {update.error.message}
+          {saveError}
         </Note>
       )}
       <div className="flex justify-end gap-2">
         <Button
           variant="primary"
           disabled={update.isPending}
-          onClick={() => update.mutate({ id: c.id, body: saveBody(s) }, { onSuccess: onSaved })}
+          onClick={() => {
+            setSaveError(null);
+            update.run({ id: c.id, body: saveBody(s) }, { onSuccess: onSaved, onError: (e) => setSaveError(e.message) });
+          }}
         >
           Save repos
         </Button>

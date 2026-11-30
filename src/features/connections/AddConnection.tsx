@@ -22,7 +22,7 @@ export function AddConnection({ onDone }: { onDone: () => void }) {
     if (s.step === "host") return dispatch({ type: "next" });
     if (s.step !== "tokens" || !s.readToken.trim()) return;
     dispatch({ type: "submit" });
-    create.mutate(createBody(s), {
+    create.run(createBody(s), {
       onSuccess: (connection) => dispatch({ type: "created", connection }),
       onError: (error) =>
         dispatch({ type: "failed", error: error instanceof ApiError ? error : new ApiError(0, "error", String(error)) }),
