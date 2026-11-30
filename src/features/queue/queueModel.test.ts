@@ -26,17 +26,17 @@ function queueWithSet() {
 describe("queueRows", () => {
   test("settle countdown", () => {
     const { rows } = queueRows(fixtures.state.queue, [], now, "all", NEXT);
-    expect(rows.find((r) => r.display === "acme/cli#7")!.settle).toEqual({ text: "8 min left, at 10:08", pct: 20 });
+    expect(rows.find((r) => r.display === "acme/cli#7")!.settle).toEqual({ text: "8 min left, at 10:08", pct: 20, note: null });
   });
 
   test("settle overdue", () => {
     const cr = build.cr({ status: "settle", head_seen_at: "2026-11-30T09:40:30Z" });
-    expect(queueRows([cr], [], now, "all", NEXT).rows[0]!.settle).toEqual({ text: "At the next check", pct: 100 });
+    expect(queueRows([cr], [], now, "all", NEXT).rows[0]!.settle).toEqual({ text: "At the next check", pct: 100, note: null });
   });
 
   test("head_seen_at null", () => {
     const cr = build.cr({ status: "settle", head_seen_at: null });
-    expect(queueRows([cr], [], now, "all", NEXT).rows[0]!.settle).toEqual({ text: "At the next check", pct: null });
+    expect(queueRows([cr], [], now, "all", NEXT).rows[0]!.settle).toEqual({ text: "At the next check", pct: null, note: null });
   });
 
   test("set adjacency and order", () => {
@@ -124,5 +124,43 @@ describe("review changes", () => {
     const r = queueRows(s.queue, s.reviews, now, "all", NEXT).rows.find((x) => x.display === "acme/api!12")!;
     expect(r.newChanges).toBe(false);
     expect(r.action.kind).toBe("open-review");
+  });
+});
+
+describe("rows with new changes never claim to be reviewed", () => {
+  const one = (over: Parameters<typeof build.cr>[0]) => queueRows([build.cr(over)], [], now, "all", NEXT).rows[0]!;
+  const changed = { last_reviewed_head: "1f00aa11", changed_since_review: true } as const;
+
+  test("status reviewed with new changes reads New changes, not Reviewed", () => {
+    const r = one({ status: "reviewed", ...changed });
+    expect(r.badge).toEqual({ label: "New changes", tone: "blue" });
+    expect(r.settle).toEqual({ text: "Last reviewed at 1f00aa11", pct: null, note: null });
+  });
+
+  test("a settling row keeps its real status and countdown, with the last reviewed head as a note", () => {
+    const r = one({ status: "settle", ...changed });
+    expect(r.badge).toEqual({ label: "Settling", tone: "slate", hollow: true });
+    expect(r.settle).toEqual({ text: "8 min left, at 10:08", pct: 20, note: "Last reviewed at 1f00aa11" });
+  });
+
+  test("a due row keeps its status, with the note", () => {
+    const r = one({ status: "due", ...changed });
+    expect(r.badge.label).toBe("Due next check");
+    expect(r.settle).toEqual({ text: "At the next check, 10:05", pct: null, note: "Last reviewed at 1f00aa11" });
+  });
+
+  test("no changes: no note, and reviewed stays Reviewed", () => {
+    const r = one({ status: "reviewed", last_reviewed_head: "1f00aa11", changed_since_review: false });
+    expect(r.badge.label).toBe("Reviewed");
+    expect(r.settle).toEqual({ text: "Reviewed at this head", pct: null, note: null });
+  });
+
+  test("no row with new changes says Reviewed at this head or shows Reviewed", () => {
+    for (const status of ["requested", "due", "settle", "reviewed", "baseline", "failed", "unknown"] as const) {
+      const r = one({ status, ...changed });
+      expect(r.badge.label).not.toBe("Reviewed");
+      expect(`${r.settle.text} ${r.settle.note ?? ""}`).not.toContain("Reviewed at this head");
+      expect(`${r.settle.text} ${r.settle.note ?? ""}`).toContain("Last reviewed at 1f00aa11");
+    }
   });
 });

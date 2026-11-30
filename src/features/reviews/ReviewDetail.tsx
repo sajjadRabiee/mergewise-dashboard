@@ -180,7 +180,10 @@ function Member({
         <div className="font-[550]">{mem.title ?? mem.display}</div>
         <div className="mt-px flex flex-wrap items-center gap-2 text-[13px] text-ink-2">
           <HostBadge kind={mem.hostKind} />
-          <Ref>{mem.display}</Ref> at <Ref>{mem.head}</Ref>
+          <Ref>{mem.display}</Ref>
+          <span className="whitespace-nowrap">
+            at <Ref>{mem.head}</Ref>
+          </span>
         </div>
         {mem.newChanges && (
           <div className="mt-1.5">

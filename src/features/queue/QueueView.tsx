@@ -128,6 +128,7 @@ function Row({ row: r, actions }: { row: QueueRow; actions: ReturnType<typeof us
       <td className={cell}>
         <Status badge={asked ? { label: "Review now asked", tone: "blue" } : r.badge} />
         {r.settle.text && <span className="ml-2 text-[12.5px] text-ink-3 min-[761px]:hidden">{r.settle.text}</span>}
+        {r.settle.note && <span className="ml-2 text-[12.5px] text-ink-2 min-[761px]:hidden">{r.settle.note}</span>}
       </td>
       <td className={`${cell} max-[760px]:hidden`}>
         {r.settle.pct !== null && r.badge.label === "Settling" ? (
@@ -140,6 +141,7 @@ function Row({ row: r, actions }: { row: QueueRow; actions: ReturnType<typeof us
         ) : (
           <span className="text-ink-3">{r.settle.text}</span>
         )}
+        {r.settle.note && <small className="mt-0.5 block text-[12.5px] text-ink-2">{r.settle.note}</small>}
       </td>
       <td className={`${cell} max-[760px]:hidden`}>
         <Ref faint>{r.head}</Ref>

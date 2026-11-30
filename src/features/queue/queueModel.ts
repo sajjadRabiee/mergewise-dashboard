@@ -47,7 +47,8 @@ export type QueueRow = {
   badge: Badge;
   /** New pushes since the last review (not shown while a review runs). */
   newChanges: boolean;
-  settle: { text: string; pct: number | null };
+  /** The Settles cell: main text, countdown fill, and a second line ("Last reviewed at <sha>") for rows with new changes. */
+  settle: { text: string; pct: number | null; note: string | null };
   set: "start" | "middle" | "end" | null;
   linkedTo: string[];
   action: QueueAction;
@@ -55,9 +56,12 @@ export type QueueRow = {
   more: { kind: "review-full"; label: "Review now" | "Full review" } | null;
 };
 
+/** Shown instead of "Reviewed" when the API says reviewed but there are pushes since. */
+const NEW_CHANGES: Badge = { label: "New changes", tone: "blue" };
+
 const has = (r: ReviewRow, ref: string) => r.members.some((m) => m.ref === ref);
 
-function settleOf(cr: ChangeRequestRow, now: Date, nextTick: string | null, failedId: number | undefined) {
+function settleOf(cr: ChangeRequestRow, now: Date, nextTick: string | null, failedId: number | undefined): { text: string; pct: number | null } {
   const settledAt = cr.head_seen_at ? new Date(new Date(cr.head_seen_at).getTime() + cr.settle_s * 1000) : null;
   switch (cr.status) {
     case "settle": {
@@ -78,10 +82,7 @@ function settleOf(cr: ChangeRequestRow, now: Date, nextTick: string | null, fail
     case "baseline":
       return { text: "Not reviewed automatically", pct: null };
     case "reviewed":
-      return {
-        text: cr.changed_since_review && cr.last_reviewed_head ? `Last reviewed at ${cr.last_reviewed_head}` : "Reviewed at this head",
-        pct: null,
-      };
+      return { text: "Reviewed at this head", pct: null };
     default:
       return { text: "", pct: null };
   }
@@ -137,6 +138,9 @@ export function queueRows(
         .filter((r) => (r.status === "failed" || r.status === "stalled") && has(r, cr.ref))
         .sort((a, b) => b.id - a.id)[0];
       const action = actionOf(cr, reviews, failed?.id);
+      // New pushes since the last review: never claim this head was reviewed.
+      const changedNote =
+        cr.changed_since_review && cr.last_reviewed_head ? `Last reviewed at ${cr.last_reviewed_head}` : null;
       rows.push({
         ref: cr.ref,
         display: cr.display_ref,
@@ -146,8 +150,11 @@ export function queueRows(
         webUrl: cr.web_url,
         head: cr.head,
         draft: cr.draft,
-        badge: crStatus(cr.status),
-        settle: settleOf(cr, now, nextTick, failed?.id),
+        badge: changedNote && cr.status === "reviewed" ? NEW_CHANGES : crStatus(cr.status),
+        settle:
+          changedNote && cr.status === "reviewed"
+            ? { text: changedNote, pct: null, note: null }
+            : { ...settleOf(cr, now, nextTick, failed?.id), note: changedNote },
         set: members.length < 2 ? null : i === 0 ? "start" : i === members.length - 1 ? "end" : "middle",
         // Later rows of a set name the rows above them; the bar marks the set as a whole.
         linkedTo: members.slice(0, i).map((m) => m.display_ref),
