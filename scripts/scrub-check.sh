@@ -1,13 +1,19 @@
 #!/bin/sh
-# Fails when a tracked or new file contains private names or absolute home paths.
-# The pattern is base64-encoded so this script does not match itself.
-set -u
+# Fails when a tracked or new (not ignored) text file contains private material. See scripts/scrub.mjs.
+set -eu
 cd "$(dirname "$0")/.."
-pattern=$(echo 'ZXhhbXBsZS1wcml2YXRlLW5hbWU=' | base64 -d)
-# docs/mockups holds embedded base64 fonts, which can match by chance; it is checked by hand.
-files=$(git ls-files -co --exclude-standard | grep -v '^docs/mockups/')
-if echo "$files" | xargs grep -niE "$pattern" 2>/dev/null; then
-  echo "scrub-check: private material found (see above)" >&2
-  exit 1
-fi
-echo "scrub-check: clean"
+exec node --input-type=module -e '
+import { execFileSync } from "node:child_process";
+import { readFileSync } from "node:fs";
+import { hits } from "./scripts/scrub.mjs";
+const files = execFileSync("git", ["ls-files", "--cached", "--others", "--exclude-standard", "-z"]).toString().split("\0").filter(Boolean);
+const found = [];
+for (const f of files) {
+  let data;
+  try { data = readFileSync(f); } catch { continue; }
+  if (data.includes(0)) continue; // binary
+  data.toString("utf8").split(/\r?\n/).forEach((line, i) => { if (hits(line).length) found.push(`${f}:${i + 1}`); });
+}
+if (found.length) { console.error("scrub-check: private material found in:\n" + found.join("\n")); process.exit(1); }
+console.log(`scrub-check: clean (${files.length} files)`);
+'
