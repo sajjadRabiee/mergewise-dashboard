@@ -12,7 +12,8 @@ const headers = { "X-Frame-Options": "DENY", "Content-Security-Policy": "frame-a
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  base: "./",
+  // Absolute asset paths: the service serves index.html for any path, so /reviews/41 must still find /assets.
+  base: "/",
   server: {
     port: 5173,
     strictPort: true,

@@ -15,3 +15,17 @@ export function hrefFor(r: Route): string {
   if (r.view === "connections" && r.add) return "#connections/add";
   return `#${r.view}`;
 }
+
+/**
+ * The app routes on the hash (/#reviews/41). The service serves index.html for any path, so a pasted path
+ * deep link (/reviews/41) also loads the app: turn it into the hash route. A hash already present wins.
+ * Returns the URL to replace the current one with, or null when it is already canonical.
+ */
+export function canonicalLocation(pathname: string, hash: string): string | null {
+  const path = pathname.replace(/\/+$/, "") || "/";
+  if (hash && hash !== "#") return path === "/" ? null : `/${hash}`;
+  if (path === "/") return null;
+  const route = parseRoute(`#${path.slice(1)}`);
+  const known = (VIEWS as readonly string[]).includes(path.slice(1).split("/")[0] ?? "");
+  return known ? `/${hrefFor(route)}` : "/";
+}

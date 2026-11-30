@@ -13,3 +13,7 @@ test("the dev proxy defaults to the service's default port", () => {
   const target = (config.server?.proxy as Record<string, { target: string }>)["/api"]!.target;
   expect(target).toBe(process.env.MERGEWISE_API_URL ?? "http://127.0.0.1:8766");
 });
+
+test("assets load from the root, so the core's fallback can serve any deep link", () => {
+  expect(config.base).toBe("/");
+});
