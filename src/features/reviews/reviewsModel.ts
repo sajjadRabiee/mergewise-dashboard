@@ -128,6 +128,9 @@ export function detailModel(d: ReviewDetail, now: Date, timeoutS: number, ctx?: 
         label: `Approve on ${hostName(m.host_kind)}`,
         disabled: !m.can_write,
         why: m.can_write ? null : "This connection has no write token",
+        confirm:
+          `Approve ${m.display_ref} on ${hostName(m.host_kind)}? mergewise approves it with this connection's write ` +
+          `token, so the approval shows on ${hostName(m.host_kind)} under that account. You can't take it back from here.`,
       },
     })),
     comments,

@@ -72,14 +72,23 @@ describe("detailModel", () => {
 
   test("approve label", () => {
     const d = fixtures.reviewDetail;
-    expect(detailModel(d, now, T).members[0]!.approve).toEqual({
+    expect(detailModel(d, now, T).members[0]!.approve).toMatchObject({
       label: "Approve on GitHub",
       disabled: true,
       why: "This connection has no write token",
     });
     d.members[0]!.can_write = true;
     d.members[0]!.host_kind = "gitlab";
-    expect(detailModel(d, now, T).members[0]!.approve).toEqual({ label: "Approve on GitLab", disabled: false, why: null });
+    expect(detailModel(d, now, T).members[0]!.approve).toMatchObject({ label: "Approve on GitLab", disabled: false, why: null });
+  });
+
+  test("approve asks for confirmation first", () => {
+    const d = fixtures.reviewDetail;
+    d.members[0]!.can_write = true;
+    expect(detailModel(d, now, T).members[0]!.approve.confirm).toBe(
+      "Approve acme/cli#5 on GitHub? mergewise approves it with this connection's write token, so the approval " +
+        "shows on GitHub under that account. You can't take it back from here.",
+    );
   });
 
   test("comments", () => {

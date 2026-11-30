@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState } from "react";
 import { LoadError } from "../../app/LoadError";
 import { Button } from "../../ui/Button";
 import { HostBadge } from "../../ui/HostBadge";
@@ -171,6 +171,7 @@ function Member({
   approve: ReturnType<typeof useReviewActions>["approve"];
 }) {
   const mine = approve.variables === mem.ref;
+  const [confirming, setConfirming] = useState(false);
   const { reviewNow } = useQueueActions();
   const asked = reviewNow.variables?.ref === mem.ref;
   return (
@@ -213,13 +214,24 @@ function Member({
       )}
       <Button
         size="sm"
-        onClick={() => approve.mutate(mem.ref)}
+        onClick={() => setConfirming(true)}
         disabled={mem.approve.disabled || (mine && (approve.isPending || approve.isSuccess))}
         title={mem.approve.why ?? undefined}
       >
         {mine && approve.isSuccess ? "Approved" : mem.approve.label}
       </Button>
       </div>
+      <ConfirmDialog
+        open={confirming}
+        title={`Approve ${mem.display}`}
+        text={mem.approve.confirm}
+        confirm="Approve"
+        onConfirm={() => {
+          setConfirming(false);
+          approve.mutate(mem.ref);
+        }}
+        onClose={() => setConfirming(false)}
+      />
     </div>
   );
 }
@@ -269,6 +281,7 @@ function ConfirmDialog({
   onClose: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
+  const headingId = useId();
   useEffect(() => {
     const d = ref.current;
     if (!d) return;
@@ -279,10 +292,10 @@ function ConfirmDialog({
     <dialog
       ref={ref}
       onClose={onClose}
-      aria-labelledby="confirm-h"
+      aria-labelledby={headingId}
       className="m-auto w-[min(480px,calc(100vw-32px))] rounded-panel border-0 bg-surface p-5 text-ink shadow-[0_0_0_1px_var(--rule)] backdrop:bg-black/30"
     >
-      <h2 id="confirm-h" className="text-[17px] font-bold">
+      <h2 id={headingId} className="text-[17px] font-bold">
         {title}
       </h2>
       <p className="mt-2 text-ink-2">{text}</p>
