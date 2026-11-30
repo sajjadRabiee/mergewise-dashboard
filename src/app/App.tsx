@@ -20,6 +20,7 @@ import { ShortcutsDialog } from "./ShortcutsDialog";
 import { Sidebar } from "./Sidebar";
 import { TokenGate } from "./TokenGate";
 import { useServiceState } from "./useService";
+import { ViewBoundary } from "./ViewBoundary";
 
 const is401 = (e: unknown) => e instanceof ApiError && e.status === 401;
 
@@ -110,7 +111,9 @@ function Shell() {
             </Note>
           </div>
         )}
-        <Current />
+        <ViewBoundary key={route.view}>
+          <Current />
+        </ViewBoundary>
       </main>
       <ShortcutsDialog open={help} onClose={() => setHelp(false)} />
     </div>
