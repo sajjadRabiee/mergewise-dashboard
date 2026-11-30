@@ -1,8 +1,7 @@
 import { useCallback, useReducer, useRef, useState } from "react";
-import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from "@tanstack/react-query";
+import { QueryClientProvider } from "@tanstack/react-query";
 import { ApiProvider, useApi } from "../api/ApiProvider";
 import { clearAuth, loadAuth, saveAuth, type Auth } from "../api/auth";
-import { ApiError } from "../api/client";
 import { useEvents } from "../api/useEvents";
 import type { View } from "../lib/route";
 import { useHashRoute } from "../lib/useHashRoute";
@@ -14,14 +13,13 @@ import { OverviewView } from "../features/overview/OverviewView";
 import { QueueView } from "../features/queue/QueueView";
 import { ReviewsView } from "../features/reviews/ReviewsView";
 import { SettingsView } from "../features/settings/SettingsView";
+import { makeQueryClient } from "./queryClient";
 import { authReducer } from "./shellModel";
 import { ShortcutsDialog } from "./ShortcutsDialog";
 import { Sidebar } from "./Sidebar";
 import { TokenGate } from "./TokenGate";
 import { useServiceState } from "./useService";
 import { ViewBoundary } from "./ViewBoundary";
-
-const is401 = (e: unknown) => e instanceof ApiError && e.status === 401;
 
 export function App() {
   const [s, dispatch] = useReducer(authReducer, undefined, () => ({ auth: loadAuth(localStorage), message: null }));
@@ -42,16 +40,7 @@ export function App() {
 
   const unauthorizedRef = useRef(onUnauthorized);
   unauthorizedRef.current = onUnauthorized;
-  const [qc] = useState(
-    () =>
-      new QueryClient({
-        queryCache: new QueryCache({ onError: (e) => is401(e) && unauthorizedRef.current() }),
-        mutationCache: new MutationCache({ onError: (e) => is401(e) && unauthorizedRef.current() }),
-        defaultOptions: {
-          queries: { retry: (n, e) => !is401(e) && !(e instanceof ApiError && e.status === 404) && n < 2 },
-        },
-      }),
-  );
+  const [qc] = useState(() => makeQueryClient(() => unauthorizedRef.current()));
 
   if (!s.auth) return <TokenGate message={s.message} onSaved={onSaved} />;
   return (
