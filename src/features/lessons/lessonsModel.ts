@@ -25,8 +25,10 @@ export function lessonItems(lessons: Lesson[], now: Date) {
 }
 
 /** Backticked spans become code; an unmatched backtick stays text. */
-export function splitCode(text: string): ({ text: string } | { code: string })[] {
+export type TextPart = { text: string } | { code: string };
+
+export function splitCode(text: string): TextPart[] {
   const parts = text.split("`");
   if (parts.length % 2 === 0) return [{ text }];
-  return parts.flatMap((p, i) => (p === "" ? [] : i % 2 ? [{ code: p }] : [{ text: p }]));
+  return parts.flatMap((p, i): TextPart[] => (p === "" ? [] : i % 2 ? [{ code: p }] : [{ text: p }]));
 }
