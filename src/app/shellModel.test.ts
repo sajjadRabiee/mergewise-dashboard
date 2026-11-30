@@ -1,0 +1,58 @@
+import { describe, expect, test } from "vitest";
+import { authReducer, connectionBanner, navCounts, serviceCard } from "./shellModel";
+import { ApiError } from "../api/client";
+import { fixtures } from "../test/fixtures";
+
+const now = new Date("2026-11-30T10:00:30Z");
+
+describe("shell model", () => {
+  test("navCounts", () => {
+    expect(navCounts(fixtures.state)).toEqual({ queue: 2, reviewsRunning: 1, connections: 2, connectionErrors: 0 });
+  });
+
+  test("serviceCard watching", () => {
+    expect(serviceCard(fixtures.state, now)).toEqual({
+      mode: "watching",
+      line: "Watching",
+      sub: "Next check in 4:30, every 5 min",
+    });
+  });
+
+  test("serviceCard when the next check is due", () => {
+    const s = fixtures.state;
+    s.service.next_tick_at = "2026-11-30T09:59:00Z";
+    expect(serviceCard(s, now).sub).toBe("Checking now");
+    s.service.next_tick_at = null;
+    expect(serviceCard(s, now).sub).toBe("Checking now");
+  });
+
+  test("serviceCard paused", () => {
+    const s = fixtures.state;
+    s.service.paused = true;
+    s.service.pause_reason = "on holiday";
+    expect(serviceCard(s, now)).toEqual({ mode: "paused", line: "Paused", sub: "on holiday" });
+    s.service.pause_reason = null;
+    expect(serviceCard(s, now).sub).toBe("No new checks.");
+  });
+
+  test("connectionBanner", () => {
+    expect(connectionBanner(null, "")).toBeNull();
+    expect(connectionBanner(new ApiError(0, "network", "Failed to fetch"), "http://127.0.0.1:8766")).toBe(
+      "Can't reach the service at http://127.0.0.1:8766. Start it with mergewise serve.",
+    );
+    expect(connectionBanner(new ApiError(0, "network", "x"), "")).toBe(
+      "Can't reach the service at this address. Start it with mergewise serve.",
+    );
+    expect(connectionBanner(new ApiError(500, "http-500", "boom"), "")).toBeNull();
+  });
+
+  test("authReducer", () => {
+    const auth = { baseUrl: "", token: "t" };
+    expect(authReducer({ auth: null, message: null }, { type: "saved", auth })).toEqual({ auth, message: null });
+    expect(authReducer({ auth, message: null }, { type: "unauthorized" })).toEqual({
+      auth: null,
+      message: "The service answered 401: the token is wrong. Paste it again from the api-token file.",
+    });
+    expect(authReducer({ auth, message: null }, { type: "forget" })).toEqual({ auth: null, message: null });
+  });
+});

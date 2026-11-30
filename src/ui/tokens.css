@@ -143,3 +143,16 @@
     box-shadow: 0 0 0 5px color-mix(in srgb, var(--mark) 0%, transparent);
   }
 }
+
+@layer components {
+  .kbd {
+    font-family: var(--mono);
+    font-stretch: 87.5%;
+    font-size: 11px;
+    padding: 1px 5px;
+    border-radius: 4px;
+    border: 1px solid var(--rule);
+    background: var(--surface);
+    color: var(--ink-2);
+  }
+}
