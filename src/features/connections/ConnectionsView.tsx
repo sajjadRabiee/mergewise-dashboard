@@ -4,6 +4,7 @@ import { useNow } from "../../lib/useNow";
 import { LinkButton } from "../../ui/Button";
 import { Note } from "../../ui/Note";
 import { PageHead, Panel } from "../../ui/Panel";
+import { AddConnection } from "./AddConnection";
 import { ConnectionCard } from "./ConnectionCard";
 import { useConnections } from "./useConnections";
 
@@ -23,6 +24,13 @@ export function ConnectionsView() {
           </LinkButton>
         )}
       </PageHead>
+      {route.add && (
+        <AddConnection
+          onDone={() => {
+            location.hash = hrefFor({ view: "connections" });
+          }}
+        />
+      )}
       {q.isError && (
         <Note tone="red" role="alert">
           {q.error.message}
