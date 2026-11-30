@@ -28,6 +28,7 @@ const REVIEW: Record<ReviewStatus, Badge> = {
   "skipped-closed": b("Skipped, closed", "grey", true),
   "skipped-head-moved": b("Skipped, new push", "grey", true),
   baseline: b("Baseline", "grey", true),
+  undone: b("Undone", "grey", true),
 };
 
 const VERDICT: Record<NonNullable<Verdict>, Badge> = {

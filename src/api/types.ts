@@ -28,3 +28,4 @@ export type Settings = S["Settings"];
 export type SettingsUpdate = S["SettingsUpdate"];
 export type Lesson = S["Lesson"];
 export type ApiErrorBody = S["Error"];
+export type UndoResult = S["UndoResult"];

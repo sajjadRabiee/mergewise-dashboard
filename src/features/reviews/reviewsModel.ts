@@ -1,4 +1,5 @@
-import type { Comment, ReviewDetail, ReviewRow } from "../../api/types";
+import { ApiError } from "../../api/client";
+import type { Comment, ReviewDetail, ReviewRow, UndoResult } from "../../api/types";
 import { outcome, reviewBadge, severity, type Badge } from "../../lib/status";
 import { formatClock, formatDuration, formatDurationExact, formatWhen, secondsSince } from "../../lib/time";
 import { hostName } from "../connections/connectionsModel";
@@ -19,6 +20,8 @@ export function listItem(r: ReviewRow, now: Date, timeoutS: number) {
     when = `${formatWhen(at, now)}, ${commentsText(r.comment_count)}`;
   } else if (r.status === "failed" && at) {
     when = `${formatWhen(at, now)}, ${r.error ?? "failed"}`;
+  } else if (r.status === "undone" && at) {
+    when = `${formatWhen(at, now)}, undone`;
   } else if (r.status === "stalled" && r.started_at) {
     when = `${formatWhen(r.started_at, now)}, ran past ${formatDuration(timeoutS)}`;
   } else {
@@ -89,7 +92,16 @@ export function detailModel(d: ReviewDetail, now: Date, timeoutS: number) {
     kind: `Review ${d.id}, ${d.kind === "auto" ? "automatic" : "manual"}`,
     badge: reviewBadge(d),
     facts,
-    actions: { retry: d.status === "failed" || d.status === "stalled", undo: d.status === "done" && d.comment_count > 0 },
+    actions: {
+      retry: d.status === "failed" || d.status === "stalled",
+      undo:
+        d.status !== "done"
+          ? null
+          : d.members.some((m) => m.can_write)
+            ? { disabled: false, why: null }
+            : { disabled: true, why: NO_WRITE_TOKEN },
+    },
+    undoConfirm: undoConfirmText(d),
     members: d.members.map((m) => ({
       ref: m.ref,
       display: m.display_ref,
@@ -107,6 +119,31 @@ export function detailModel(d: ReviewDetail, now: Date, timeoutS: number) {
     problem: d.nothing_landed ? "Every post failed: nothing reached the host." : d.status === "failed" ? (d.error ?? "The review failed.") : null,
     logTail: d.log_tail,
   };
+}
+
+const NO_WRITE_TOKEN = "No write token on this review's connection, so its comments can't be deleted.";
+
+function undoConfirmText(d: ReviewDetail): string {
+  const hosts = new Set(d.members.map((m) => hostName(m.host_kind)));
+  const where = hosts.size === 1 ? [...hosts][0] : "the host";
+  const what = d.comment_count === 1 ? "its comment" : `its ${d.comment_count} comments`;
+  const refs = d.members.map((m) => m.display_ref).join(", ");
+  return (
+    `Undo review ${d.id}? This deletes ${what} on ${where}, except comments that have replies, which are kept. ` +
+    `${refs} won't be reviewed again until a new push or Review now.`
+  );
+}
+
+export function undoResultText(r: UndoResult): string {
+  const kept = r.kept_with_replies.length;
+  if (r.deleted === 0 && kept === 0) return "Nothing to delete.";
+  const parts = [`Deleted ${plural(r.deleted, "comment")}.`];
+  if (kept) parts.push(`Kept ${kept} because ${kept === 1 ? "it has" : "they have"} replies.`);
+  return parts.join(" ");
+}
+
+export function undoErrorText(e: Error): string {
+  return e instanceof ApiError && e.code === "no-write-token" ? NO_WRITE_TOKEN : e.message;
 }
 
 /** The `before` cursor for the next page, or null when the last page was short. */

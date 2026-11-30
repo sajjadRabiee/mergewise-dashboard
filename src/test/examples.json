@@ -380,7 +380,10 @@
   },
   "getReviewLog": "08:10:00 review 41 started for acme/cli#5\n08:10:04 fetched acme/cli#5 at c3a9f001\n08:21:30 posted 2 comments, verdict needs_changes\n",
   "undoReview": {
-    "ok": true
+    "deleted": 3,
+    "kept_with_replies": [
+      "502"
+    ]
   },
   "pauseService": {
     "paused": true

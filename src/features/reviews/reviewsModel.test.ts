@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
-import { detailModel, listItem, nextBefore } from "./reviewsModel";
+import { detailModel, listItem, nextBefore, undoErrorText, undoResultText } from "./reviewsModel";
+import { ApiError } from "../../api/client";
 import { build, fixtures } from "../../test/fixtures";
 
 const now = new Date("2026-11-30T10:00:30Z");
@@ -46,9 +47,27 @@ describe("detailModel", () => {
 
   test("actions", () => {
     const d = fixtures.reviewDetail;
-    expect(detailModel(d, now, T).actions).toEqual({ retry: false, undo: true });
-    expect(detailModel({ ...d, status: "stalled" }, now, T).actions).toEqual({ retry: true, undo: false });
-    expect(detailModel({ ...d, comment_count: 0 }, now, T).actions.undo).toBe(false);
+    d.members[0]!.can_write = true;
+    expect(detailModel(d, now, T).actions).toEqual({ retry: false, undo: { disabled: false, why: null } });
+    expect(detailModel({ ...d, status: "stalled" }, now, T).actions).toEqual({ retry: true, undo: null });
+    expect(detailModel({ ...d, status: "undone" }, now, T).actions.undo).toBeNull();
+    expect(detailModel({ ...d, status: "failed" }, now, T).actions.undo).toBeNull();
+  });
+
+  test("undo is disabled when no member can write", () => {
+    const d = fixtures.reviewDetail;
+    expect(detailModel(d, now, T).actions.undo).toEqual({
+      disabled: true,
+      why: "No write token on this review's connection, so its comments can't be deleted.",
+    });
+  });
+
+  test("undo confirmation", () => {
+    const d = fixtures.reviewDetail;
+    expect(detailModel(d, now, T).undoConfirm).toBe(
+      "Undo review 41? This deletes its 2 comments on GitHub, except comments that have replies, which are kept. " +
+        "acme/cli#5 won't be reviewed again until a new push or Review now.",
+    );
   });
 
   test("approve label", () => {
@@ -84,6 +103,29 @@ describe("detailModel", () => {
     expect(detailModel(d, now, T).problem).toBeNull();
     expect(detailModel({ ...d, nothing_landed: true }, now, T).problem).toBe("Every post failed: nothing reached the host.");
     expect(detailModel({ ...d, status: "failed", error: "reviewer exited 1" }, now, T).problem).toBe("reviewer exited 1");
+  });
+});
+
+describe("undo result", () => {
+  test("deleted and kept", () => {
+    expect(undoResultText({ deleted: 3, kept_with_replies: ["502"] })).toBe("Deleted 3 comments. Kept 1 because it has replies.");
+    expect(undoResultText({ deleted: 1, kept_with_replies: ["1", "2"] })).toBe("Deleted 1 comment. Kept 2 because they have replies.");
+    expect(undoResultText({ deleted: 2, kept_with_replies: [] })).toBe("Deleted 2 comments.");
+    expect(undoResultText({ deleted: 0, kept_with_replies: [] })).toBe("Nothing to delete.");
+  });
+
+  test("errors", () => {
+    expect(undoErrorText(new ApiError(409, "no-write-token", "the connection has no write token"))).toBe(
+      "No write token on this review's connection, so its comments can't be deleted.",
+    );
+    expect(undoErrorText(new ApiError(409, "conflict", "review 41 is undone"))).toBe("review 41 is undone");
+  });
+
+  test("an undone review in the list", () => {
+    expect(listItem(build.review({ status: "undone" }), now, T)).toMatchObject({
+      when: "08:21, undone",
+      badge: { kind: "status", badge: { label: "Undone", tone: "grey", hollow: true } },
+    });
   });
 });
 

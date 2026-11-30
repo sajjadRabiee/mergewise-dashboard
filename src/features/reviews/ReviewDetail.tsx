@@ -6,7 +6,7 @@ import { Panel } from "../../ui/Panel";
 import { Ref } from "../../ui/Ref";
 import { toneVar } from "../../ui/tone";
 import { ReviewBadge } from "../../ui/Verdict";
-import { detailModel } from "./reviewsModel";
+import { detailModel, undoErrorText, undoResultText } from "./reviewsModel";
 import { useReview, useReviewActions, useReviewLog } from "./useReviews";
 
 export function ReviewDetailPanel({ id, now, timeoutS }: { id: number; now: Date; timeoutS: number }) {
@@ -27,7 +27,7 @@ function Detail({ m }: { m: ReturnType<typeof detailModel> }) {
   const a = useReviewActions(m.id);
   const [confirmUndo, setConfirmUndo] = useState(false);
   const [logOpen, setLogOpen] = useState(false);
-  const err = a.retry.error ?? a.undo.error;
+  const err = a.retry.error ?? (a.undo.error ? new Error(undoErrorText(a.undo.error)) : null);
   return (
     <Panel as="article" aria-labelledby="rd-h" className="grid gap-[22px] px-6 py-[22px] max-[760px]:px-4 [&>*]:min-w-0">
       <div className="grid gap-2.5">
@@ -49,36 +49,37 @@ function Detail({ m }: { m: ReturnType<typeof detailModel> }) {
               {a.retry.isSuccess ? "Retry queued" : "Retry"}
             </Button>
           )}
-          {m.actions.undo && !confirmUndo && (
-            <Button size="sm" onClick={() => setConfirmUndo(true)} disabled={a.undo.isSuccess}>
-              {a.undo.isSuccess ? "Undone" : "Undo review"}
+          {m.actions.undo && !a.undo.isSuccess && (
+            <Button
+              size="sm"
+              onClick={() => setConfirmUndo(true)}
+              disabled={m.actions.undo.disabled || a.undo.isPending}
+              title={m.actions.undo.why ?? undefined}
+            >
+              Undo review
             </Button>
           )}
           <Button size="sm" variant="quiet" onClick={() => setLogOpen(true)}>
             Full log
           </Button>
         </div>
-        {confirmUndo && (
-          <Note tone="orange">
-            Undo review {m.id}? This deletes the {m.comments.length === 1 ? "comment" : `${m.comments.length} comments`} it
-            posted, so its change requests can be reviewed again.{" "}
-            <span className="ml-1 inline-flex gap-1.5">
-              <Button
-                size="sm"
-                variant="danger"
-                onClick={() => {
-                  a.undo.mutate();
-                  setConfirmUndo(false);
-                }}
-              >
-                Undo review
-              </Button>
-              <Button size="sm" variant="quiet" onClick={() => setConfirmUndo(false)}>
-                Keep it
-              </Button>
-            </span>
+        {m.actions.undo?.why && <p className="text-[13px] text-ink-3">{m.actions.undo.why}</p>}
+        {a.undo.data && (
+          <Note tone="green" role="status">
+            Undone. {undoResultText(a.undo.data)}
           </Note>
         )}
+        <ConfirmDialog
+          open={confirmUndo}
+          title={`Undo review ${m.id}`}
+          text={m.undoConfirm}
+          confirm="Undo review"
+          onConfirm={() => {
+            setConfirmUndo(false);
+            a.undo.mutate();
+          }}
+          onClose={() => setConfirmUndo(false)}
+        />
         {err && (
           <Note tone="red" role="alert">
             {err.message}
@@ -220,6 +221,51 @@ function LogDialog({ id, open, onClose }: { id: number; open: boolean; onClose: 
       <pre className="m-0 max-h-[70vh] overflow-auto px-5 py-4 font-mono text-[12.5px] leading-[1.7] text-ink-2">
         {log.isPending ? "Loading" : log.isError ? log.error.message : String(log.data ?? "")}
       </pre>
+    </dialog>
+  );
+}
+
+function ConfirmDialog({
+  open,
+  title,
+  text,
+  confirm,
+  onConfirm,
+  onClose,
+}: {
+  open: boolean;
+  title: string;
+  text: string;
+  confirm: string;
+  onConfirm: () => void;
+  onClose: () => void;
+}) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useEffect(() => {
+    const d = ref.current;
+    if (!d) return;
+    if (open && !d.open) d.showModal?.();
+    if (!open && d.open) d.close();
+  }, [open]);
+  return (
+    <dialog
+      ref={ref}
+      onClose={onClose}
+      aria-labelledby="confirm-h"
+      className="m-auto w-[min(480px,calc(100vw-32px))] rounded-panel border-0 bg-surface p-5 text-ink shadow-[0_0_0_1px_var(--rule)] backdrop:bg-black/30"
+    >
+      <h2 id="confirm-h" className="text-[17px] font-bold">
+        {title}
+      </h2>
+      <p className="mt-2 text-ink-2">{text}</p>
+      <div className="mt-4 flex justify-end gap-2">
+        <Button variant="quiet" onClick={onClose} autoFocus>
+          Keep it
+        </Button>
+        <Button variant="danger" onClick={onConfirm}>
+          {confirm}
+        </Button>
+      </div>
     </dialog>
   );
 }

@@ -284,7 +284,14 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Delete the notes this review posted and forget it, so its set can be reviewed again. */
+        /**
+         * Undo a done review.
+         * @description Deletes the notes this review posted that have no replies from anyone else (the summary note too, under
+         *     the same rule); a note with replies is kept and listed in `kept_with_replies`. The review becomes
+         *     `undone`. Its heads still count as reviewed, so nothing re-reviews it until a new push or Review now.
+         *     Only a `done` review can be undone, and it needs the connection's write token: otherwise 409 with code
+         *     `conflict` or `no-write-token`.
+         */
         post: operations["undoReview"];
         delete?: never;
         options?: never;
@@ -551,8 +558,18 @@ export interface components {
             /** @description Refs reviewed together with this one (a cross-repo set), including this one. */
             set_refs: string[];
         };
-        /** @enum {string} */
-        ReviewStatus: "queued" | "running" | "done" | "stalled" | "failed" | "skipped-closed" | "skipped-head-moved" | "baseline";
+        /**
+         * @description `undone`: the review was done and then undone; the notes it posted that nobody replied to were deleted,
+         *     and its heads still count as reviewed (Review now re-reviews them).
+         * @enum {string}
+         */
+        ReviewStatus: "queued" | "running" | "done" | "stalled" | "failed" | "skipped-closed" | "skipped-head-moved" | "baseline" | "undone";
+        UndoResult: {
+            /** @description Notes deleted on the host. */
+            deleted: number;
+            /** @description Ids of notes this review posted that were kept because someone replied to them. */
+            kept_with_replies: string[];
+        };
         /** @enum {string|null} */
         Verdict: "none" | "needs_changes" | "critical" | null;
         ReviewMember: {
@@ -1652,15 +1669,34 @@ export interface operations {
                 content: {
                     /**
                      * @example {
-                     *       "ok": true
+                     *       "deleted": 3,
+                     *       "kept_with_replies": [
+                     *         "502"
+                     *       ]
                      *     }
                      */
-                    "application/json": components["schemas"]["Ok"];
+                    "application/json": components["schemas"]["UndoResult"];
                 };
             };
             401: components["responses"]["Unauthorized"];
             404: components["responses"]["NotFound"];
-            409: components["responses"]["Conflict"];
+            /** @description The review is not done, or the connection has no write token. */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    /**
+                     * @example {
+                     *       "error": {
+                     *         "code": "no-write-token",
+                     *         "message": "the connection has no write token"
+                     *       }
+                     *     }
+                     */
+                    "application/json": components["schemas"]["Error"];
+                };
+            };
             502: components["responses"]["HostError"];
         };
     };

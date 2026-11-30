@@ -40,6 +40,7 @@ describe("status vocabulary", () => {
   test("review statuses", () => {
     expect(reviewStatus("stalled")).toEqual({ label: "Stalled", tone: "purple" });
     expect(reviewStatus("skipped-head-moved")).toEqual({ label: "Skipped, new push", tone: "grey", hollow: true });
+    expect(reviewStatus("undone")).toEqual({ label: "Undone", tone: "grey", hollow: true });
   });
 
   test("verdicts, severities and outcomes", () => {
