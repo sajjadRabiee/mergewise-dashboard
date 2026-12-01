@@ -1,0 +1,16 @@
+{
+  "id": "/",
+  "name": "mergewise",
+  "short_name": "mergewise",
+  "description": "Reviews the merge requests and pull requests you are asked to review.",
+  "start_url": "/",
+  "scope": "/",
+  "display": "standalone",
+  "theme_color": "#edf0f3",
+  "background_color": "#edf0f3",
+  "icons": [
+    { "src": "/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}
